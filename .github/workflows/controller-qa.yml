@@ -16,7 +16,6 @@ jobs:
       LIBGL_ALWAYS_SOFTWARE: "1"
       SDL_AUDIODRIVER: dummy
       SDL_VIDEODRIVER: x11
-      XDG_DATA_HOME: ${{ runner.temp }}/orbit-controller-check
     steps:
       - uses: actions/checkout@v4
         with:
@@ -32,5 +31,6 @@ jobs:
         run: dotnet build tests/OrbitDefender.ControllerSmoke/OrbitDefender.ControllerSmoke.csproj -c Release
       - name: Exercise the real game with a disposable SDL virtual controller
         run: |
+          export XDG_DATA_HOME="$RUNNER_TEMP/orbit-controller-check"
           mkdir -p "$XDG_DATA_HOME"
           timeout 35s xvfb-run --auto-servernum dotnet run --no-build --project tests/OrbitDefender.ControllerSmoke/OrbitDefender.ControllerSmoke.csproj -c Release
