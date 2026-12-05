@@ -35,6 +35,46 @@ public sealed class HighScoreSafetyTests : IDisposable
     }
 
     [Fact]
+    public void ReadDistinguishesAnEmptyTableFromAnUnreadableTable()
+    {
+        IHighScoreService service = new HighScoreService(FilePath);
+        Assert.True(service.TryLoad(out var missing));
+        Assert.Empty(missing);
+        Assert.False(File.Exists(FilePath));
+
+        const string broken = "[{\"PlayerName\":";
+        File.WriteAllText(FilePath, broken);
+        Assert.False(service.TryLoad(out var unreadable));
+        Assert.Empty(unreadable);
+        Assert.Equal(broken, File.ReadAllText(FilePath));
+
+        File.WriteAllText(FilePath, "[]");
+        Assert.True(service.TryLoad(out var repaired));
+        Assert.Empty(repaired);
+        Assert.Equal(HighScoreRecordOutcome.Recorded, service.RecordWithOutcome("Pilot", 125, 1));
+        Assert.True(service.TryLoad(out var scores));
+        Assert.Equal(125, Assert.Single(scores).Score);
+    }
+
+    [Fact]
+    public void ReadReportsUnavailableOrLockedStorageWithoutWriting()
+    {
+        IHighScoreService unavailable = new HighScoreService(null, "relative-profile");
+        Assert.False(unavailable.TryLoad(out var unavailableEntries));
+        Assert.Empty(unavailableEntries);
+
+        File.WriteAllText(FilePath, "[]");
+        IHighScoreService locked = new HighScoreService(FilePath);
+        using (var stream = File.Open(FilePath, FileMode.Open, FileAccess.ReadWrite, FileShare.None))
+        {
+            Assert.False(locked.TryLoad(out var lockedEntries));
+            Assert.Empty(lockedEntries);
+        }
+        Assert.Equal("[]", File.ReadAllText(FilePath));
+        Assert.True(locked.TryLoad(out _));
+    }
+
+    [Fact]
     public void Record_WhenFileIsMissing_CreatesStoreAndKeepsEarlierScores()
     {
         var service = new HighScoreService(FilePath);

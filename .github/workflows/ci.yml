@@ -44,6 +44,7 @@ jobs:
         run: |
           mkdir -p "$XDG_DATA_HOME"
           timeout 45s xvfb-run --auto-servernum dotnet run --no-build --project tests/OrbitDefender.Smoke/OrbitDefender.Smoke.csproj -c Release -- "$XDG_DATA_HOME/menu.png" "$XDG_DATA_HOME/menu-small.png" "$XDG_DATA_HOME/gameplay-small.png"
+          ORBIT_SMOKE_UNREADABLE_SCORES=1 timeout 45s xvfb-run --auto-servernum dotnet run --no-build --project tests/OrbitDefender.Smoke/OrbitDefender.Smoke.csproj -c Release -- "$XDG_DATA_HOME/menu-scores-unavailable.png"
       - name: Upload rendered menu and gameplay previews
         uses: actions/upload-artifact@v4
         with:

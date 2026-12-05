@@ -68,6 +68,7 @@ public sealed class OrbitDefenderGame : Game
     private readonly List<Asteroid> _asteroids = new();
     private readonly List<Star> _stars = new();
     private readonly List<HighScoreEntry> _highScores = new();
+    private bool _highScoresAvailable = true;
 
     private SpriteBatch? _spriteBatch;
     private Texture2D? _pixel;
@@ -530,13 +531,18 @@ public sealed class OrbitDefenderGame : Game
     private void RefreshHighScores()
     {
         _highScores.Clear();
-        foreach (var entry in _highScoreService.Load().Take(GameSettings.MaxHighScores))
+        _highScoresAvailable = _highScoreService.TryLoad(out var scores);
+        foreach (var entry in scores.Take(GameSettings.MaxHighScores))
         {
             _highScores.Add(entry);
         }
     }
 
     internal GameMode CurrentMode => _mode;
+
+    internal string? HighScoreEmptyMessage => _highScores.Count != 0
+        ? null
+        : _highScoresAvailable ? "NOCH KEINE EINTRAEGE" : "HIGHSCORES NICHT LESBAR";
 
     internal static Rectangle GetPlayBounds() => PlayfieldLayout.WorldBounds;
 
@@ -699,9 +705,9 @@ public sealed class OrbitDefenderGame : Game
 
     private void DrawHighScoreList(float centerX, float startY)
     {
-        if (_highScores.Count == 0)
+        if (HighScoreEmptyMessage is { } message)
         {
-            DrawCenteredText("NOCH KEINE EINTRAEGE", centerX, startY, 2, new Color(200, 211, 224));
+            DrawCenteredText(message, centerX, startY, 2, new Color(200, 211, 224));
             return;
         }
 

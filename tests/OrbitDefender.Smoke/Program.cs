@@ -10,7 +10,8 @@ if (args.Length > 3)
 }
 
 var controls = new PreviewInput();
-using var game = new OrbitDefenderGame(new PreviewHighScores(), controls);
+var unreadable = Environment.GetEnvironmentVariable("ORBIT_SMOKE_UNREADABLE_SCORES") == "1";
+using var game = new OrbitDefenderGame(new PreviewHighScores(unreadable), controls);
 for (var frame = 0; frame < 3; frame++)
 {
     game.RunOneFrame();
@@ -23,6 +24,16 @@ if (viewport.Width <= 0 || viewport.Height <= 0)
 }
 
 Console.WriteLine($"Orbit Defender OpenGL startup OK: {viewport.Width}x{viewport.Height}.");
+
+if (unreadable)
+{
+    if (game.HighScoreEmptyMessage != "HIGHSCORES NICHT LESBAR")
+    {
+        throw new InvalidOperationException("An unreadable score table was presented as an empty one.");
+    }
+
+    Console.WriteLine("Unreadable high-score status verified in the rendered menu.");
+}
 
 if (args.Length >= 1)
 {
@@ -67,8 +78,14 @@ sealed class PreviewInput : IInputService
 }
 
 // Real menu rendering with ten fictional scores; never touches local user data.
-sealed class PreviewHighScores : IHighScoreService
+sealed class PreviewHighScores(bool unreadable) : IHighScoreService
 {
+    public bool TryLoad(out IReadOnlyList<HighScoreEntry> entries)
+    {
+        entries = unreadable ? Array.Empty<HighScoreEntry>() : Load();
+        return !unreadable;
+    }
+
     public IReadOnlyList<HighScoreEntry> Load() =>
         Enumerable.Range(1, GameSettings.MaxHighScores)
             .Select(rank => new HighScoreEntry

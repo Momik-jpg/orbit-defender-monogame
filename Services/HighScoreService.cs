@@ -36,7 +36,14 @@ public sealed class HighScoreService : IHighScoreService
         return entries;
     }
 
-    private bool TryLoad(out List<HighScoreEntry> entries)
+    public bool TryLoad(out IReadOnlyList<HighScoreEntry> entries)
+    {
+        var available = TryReadEntries(out var loaded);
+        entries = loaded;
+        return available;
+    }
+
+    private bool TryReadEntries(out List<HighScoreEntry> entries)
     {
         entries = new List<HighScoreEntry>();
         if (_filePath is not { } filePath)
@@ -122,7 +129,7 @@ public sealed class HighScoreService : IHighScoreService
     private HighScoreRecordOutcome RecordWhileLocked(string filePath, string playerName, int score, int level)
     {
         var normalizedName = string.IsNullOrWhiteSpace(playerName) ? GameSettings.DefaultPilotName : playerName.Trim();
-        if (!TryLoad(out var existing))
+        if (!TryReadEntries(out var existing))
         {
             return HighScoreRecordOutcome.StorageUnavailable;
         }
