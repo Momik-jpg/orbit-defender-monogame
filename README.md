@@ -60,7 +60,7 @@ dotnet run --project ./10-orbit-defender-monogame.csproj
 dotnet test ./tests/OrbitDefender.Tests/OrbitDefender.Tests.csproj
 ```
 
-Die Tests brauchen kein Spielfenster. Sie prüfen reproduzierbare Asteroiden, Spawn-Grenzen, Skalierung und Wiederverwendung von Sternen. Die [Highscore-Tests](tests/OrbitDefender.Tests/HighScoreSafetyTests.cs) setzen beschädigte oder gesperrte Dateien ein: Der Speicherdienst meldet keinen Erfolg, die Originaldatei bleibt unangetastet und nach der Reparatur sind neue Einträge wieder möglich. Die CI führt die Tests auf GitHub aus.
+Die Tests brauchen kein Spielfenster. Sie prüfen reproduzierbare Asteroiden, Spawn-Grenzen, Skalierung und Wiederverwendung von Sternen. Die [Highscore-Tests](tests/OrbitDefender.Tests/HighScoreSafetyTests.cs) setzen beschädigte oder gesperrte Dateien ein: Der Speicherdienst meldet keinen Erfolg, die Originaldatei bleibt unangetastet und nach der Reparatur sind neue Einträge wieder möglich. Die CI führt die Tests unter Windows und Linux aus. Ein separater Linux-Starttest öffnet das Spiel mit Software-OpenGL und führt drei Frames aus; er ersetzt keinen Spieltest auf einem echten Windows-PC.
 
 ## Steuerung
 - Bewegung: `WASD` oder Pfeiltasten
