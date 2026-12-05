@@ -73,6 +73,7 @@ dotnet test tests/OrbitDefender.Tests/OrbitDefender.Tests.csproj
 - Pause: `P`
 - Fortsetzen: `P` oder `ENTER`
 - Neustart nach Game Over: `ENTER` oder `R`
+- Pilotennamen ändern: im Startmenü tippen, mit `BACKSPACE` löschen
 - Zurück ins Menü: `ESC`
 
 ## Was ich gelernt habe
