@@ -8,7 +8,7 @@ Orbit Defender ist ein Arcade-Spiel in C# und MonoGame DesktopGL. Du steuerst ei
 
 ![Startmenü von Orbit Defender mit Steuerungshinweisen und Highscores](docs/orbit-defender-menu.png)
 
-*Im [Linux-Starttest](https://github.com/Momik-jpg/orbit-defender-monogame/actions/runs/47519206848) mit MonoGame gerendert.*
+*Mit zehn Demo-Werten im [Linux-Starttest](https://github.com/Momik-jpg/orbit-defender-monogame/actions/runs/47520165057) gerendert. [Startmenü bei 640 × 360](docs/orbit-defender-menu-small.png).*
 
 ## Was kann das Projekt?
 - Echtzeit-Gameplay mit Game-Loop (`Menu`, `Playing`, `Paused`, `GameOver`)
