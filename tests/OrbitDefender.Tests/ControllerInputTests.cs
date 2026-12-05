@@ -156,6 +156,63 @@ public sealed class ControllerInputTests
     }
 
     [Fact]
+    public void LosingTheLastUsedControllerOnlyPausesAnActiveRunOnce()
+    {
+        SamplePad(Buttons.DPadRight);
+        SamplePad(Buttons.None);
+        DisconnectPad();
+
+        Assert.True(_input.ShouldPauseForControllerLoss(GameMode.Playing));
+        Assert.False(_input.ShouldPauseForControllerLoss(GameMode.Menu));
+        Assert.False(_input.ShouldPauseForControllerLoss(GameMode.Paused));
+        Assert.False(_input.ShouldPauseForControllerLoss(GameMode.GameOver));
+
+        _input.Update();
+        Assert.False(_input.ShouldPauseForControllerLoss(GameMode.Playing));
+        SamplePad(Buttons.Start); // Reconnecting while held must not resume.
+        Assert.False(_input.IsPausePressed);
+        Assert.False(_input.IsStartPressed);
+        SamplePad(Buttons.None);
+        SamplePad(Buttons.Start);
+        Assert.True(_input.IsPausePressed);
+    }
+
+    [Fact]
+    public void LosingAnUnusedControllerDoesNotPauseKeyboardPlay()
+    {
+        SamplePad(Buttons.None, new Vector2(0.05f, 0.05f));
+        DisconnectPad();
+        Assert.False(_input.ShouldPauseForControllerLoss(GameMode.Playing));
+    }
+
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public void SwitchingToKeyboardAvoidsAnUnnecessaryControllerPause(bool keyboardAfterUnplug)
+    {
+        SamplePad(Buttons.A);
+        _keyboard = new KeyboardState(Keys.Left);
+        if (!keyboardAfterUnplug)
+        {
+            _input.Update();
+            _keyboard = default;
+        }
+
+        DisconnectPad();
+        Assert.False(_input.ShouldPauseForControllerLoss(GameMode.Playing));
+        if (keyboardAfterUnplug)
+        {
+            Assert.Equal(new Vector2(-1f, 0f), _input.MovementDirection);
+        }
+    }
+
+    private void DisconnectPad()
+    {
+        _pad = default;
+        _input.Update();
+    }
+
+    [Fact]
     public void ControllerPromptsAppearAndDisappearWithTheDevice()
     {
         Assert.True(_input.HasGamepad);

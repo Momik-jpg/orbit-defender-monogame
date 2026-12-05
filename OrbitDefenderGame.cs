@@ -77,6 +77,7 @@ public sealed class OrbitDefenderGame : Game
     private GameMode _mode = GameMode.Menu;
     private double _spawnTimerSeconds;
     private bool _scoreRecorded;
+    private const string ControllerDisconnectedMessage = "CONTROLLER GETRENNT";
     private string _statusMessage = "BEREIT FUER EINEN RUN";
     private string _pilotName = GameSettings.DefaultPilotName;
     private KeyboardState _previousKeyboardState;
@@ -144,10 +145,11 @@ public sealed class OrbitDefenderGame : Game
 
                 break;
             case GameMode.Playing:
-                if (_inputService.IsPausePressed)
+                var controllerLost = _inputService.ShouldPauseForControllerLoss(_mode);
+                if (controllerLost || _inputService.IsPausePressed)
                 {
                     _mode = GameMode.Paused;
-                    _statusMessage = "RUN PAUSIERT";
+                    _statusMessage = controllerLost ? ControllerDisconnectedMessage : "RUN PAUSIERT";
                     break;
                 }
 
@@ -557,6 +559,10 @@ public sealed class OrbitDefenderGame : Game
             case GameMode.Paused:
                 DrawRect(playBounds, new Color(4, 5, 8) * 0.55f);
                 DrawCenteredText("PAUSE", playBounds.Center.X, playBounds.Center.Y - 25, 4, Color.White);
+                if (_statusMessage == ControllerDisconnectedMessage)
+                {
+                    DrawCenteredText(_statusMessage, playBounds.Center.X, playBounds.Center.Y + 8, 1, Color.White);
+                }
                 DrawCenteredText(controls.Resume, playBounds.Center.X, playBounds.Center.Y + 36, 2, new Color(170, 255, 220));
                 break;
             case GameMode.GameOver:

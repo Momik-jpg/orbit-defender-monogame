@@ -11,6 +11,13 @@ public sealed class InputService : IInputService
     private GamePadState _currentGamePad;
     private GamePadState _previousGamePad;
     private const float StickDeadZone = 0.2f;
+    private static readonly Keys[] KeyboardControls =
+    [
+        Keys.A, Keys.D, Keys.W, Keys.S, Keys.Left, Keys.Right, Keys.Up, Keys.Down,
+        Keys.Space, Keys.Enter, Keys.P, Keys.Escape, Keys.R
+    ];
+    private bool _lastInputWasController;
+    private bool _activeControllerLost;
 
     public InputService() : this(Keyboard.GetState, () => GamePad.GetState(PlayerIndex.One, GamePadDeadZone.None))
     {
@@ -56,19 +63,7 @@ public sealed class InputService : IInputService
                 return direction;
             }
 
-            // Prefer explicit digital directions over the analogue stick.
-            direction = new Vector2(
-                GamePadAxis(Buttons.DPadLeft, Buttons.DPadRight),
-                GamePadAxis(Buttons.DPadUp, Buttons.DPadDown));
-            if (direction != Vector2.Zero)
-            {
-                return direction;
-            }
-
-            var stick = _currentGamePad.ThumbSticks.Left;
-            return stick.LengthSquared() < StickDeadZone * StickDeadZone
-                ? Vector2.Zero
-                : new Vector2(stick.X, -stick.Y);
+            return ReadControllerMovement();
         }
     }
 
@@ -82,12 +77,44 @@ public sealed class InputService : IInputService
 
     public bool ShouldQuit(GameMode mode) => mode == GameMode.Menu && IsGamePadPressed(Buttons.Back);
 
+    public bool ShouldPauseForControllerLoss(GameMode mode) => mode == GameMode.Playing && _activeControllerLost;
+
     public void Update()
     {
         _previousKeyboard = _currentKeyboard;
         _currentKeyboard = _readKeyboard();
         _previousGamePad = _currentGamePad;
         _currentGamePad = _readGamePad();
+
+        var keyboardInUse = IsKeyDown(KeyboardControls);
+        _activeControllerLost = _previousGamePad.IsConnected && !_currentGamePad.IsConnected
+            && _lastInputWasController && !keyboardInUse;
+        if (keyboardInUse || !_currentGamePad.IsConnected)
+        {
+            _lastInputWasController = false;
+        }
+        else if (ReadControllerMovement() != Vector2.Zero || IsGamePadPressed(Buttons.A)
+            || IsGamePadPressed(Buttons.Start) || IsGamePadPressed(Buttons.B))
+        {
+            _lastInputWasController = true;
+        }
+    }
+
+    private Vector2 ReadControllerMovement()
+    {
+        // Prefer explicit digital directions over the analogue stick.
+        var direction = new Vector2(
+            GamePadAxis(Buttons.DPadLeft, Buttons.DPadRight),
+            GamePadAxis(Buttons.DPadUp, Buttons.DPadDown));
+        if (direction != Vector2.Zero)
+        {
+            return direction;
+        }
+
+        var stick = _currentGamePad.ThumbSticks.Left;
+        return stick.LengthSquared() < StickDeadZone * StickDeadZone
+            ? Vector2.Zero
+            : new Vector2(stick.X, -stick.Y);
     }
 
     private float GamePadAxis(Buttons negative, Buttons positive) =>

@@ -13,6 +13,7 @@ public interface IInputService
     bool IsBackPressed { get; }
     bool HasGamepad => false;
     bool ShouldQuit(GameMode mode) => false;
+    bool ShouldPauseForControllerLoss(GameMode mode) => false;
 
     void Update();
 }
