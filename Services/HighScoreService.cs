@@ -58,17 +58,20 @@ public sealed class HighScoreService : IHighScoreService
         }
     }
 
-    public bool Record(string playerName, int score, int level)
+    public bool Record(string playerName, int score, int level) =>
+        RecordWithOutcome(playerName, score, level) == HighScoreRecordOutcome.Recorded;
+
+    public HighScoreRecordOutcome RecordWithOutcome(string playerName, int score, int level)
     {
         if (score <= 0)
         {
-            return false;
+            return HighScoreRecordOutcome.NotRanked;
         }
 
         var normalizedName = string.IsNullOrWhiteSpace(playerName) ? GameSettings.DefaultPilotName : playerName.Trim();
         if (!TryLoad(out var existing))
         {
-            return false;
+            return HighScoreRecordOutcome.StorageUnavailable;
         }
 
         var newEntry = new HighScoreEntry
@@ -85,16 +88,12 @@ public sealed class HighScoreService : IHighScoreService
             .Take(GameSettings.MaxHighScores)
             .ToList();
 
-        if (!Save(ranked))
+        if (!ranked.Contains(newEntry))
         {
-            return false;
+            return HighScoreRecordOutcome.NotRanked;
         }
 
-        return ranked.Any(item =>
-            item.PlayerName == newEntry.PlayerName
-            && item.Score == newEntry.Score
-            && item.Level == newEntry.Level
-            && item.CreatedAtUtc == newEntry.CreatedAtUtc);
+        return Save(ranked) ? HighScoreRecordOutcome.Recorded : HighScoreRecordOutcome.StorageUnavailable;
     }
 
     private static IEnumerable<HighScoreEntry> Normalize(IEnumerable<HighScoreEntry> entries)

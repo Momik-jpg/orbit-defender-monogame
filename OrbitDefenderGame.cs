@@ -398,13 +398,16 @@ public sealed class OrbitDefenderGame : Game
             return;
         }
 
-        var addedToTopList = _highScoreService.Record(_pilotName, _session.Score, _session.Level);
+        var highScoreOutcome = _highScoreService.RecordWithOutcome(_pilotName, _session.Score, _session.Level);
         RefreshHighScores();
         _scoreRecorded = true;
 
-        _statusMessage = addedToTopList
-            ? "NEUER HIGHSCORE EINTRAG GESPEICHERT"
-            : "RUN BEENDET ENTER NEUSTART ESC MENUE";
+        _statusMessage = highScoreOutcome switch
+        {
+            HighScoreRecordOutcome.Recorded => "HIGHSCORE GESPEICHERT",
+            HighScoreRecordOutcome.StorageUnavailable => "HIGHSCORE KONNTE NICHT GESPEICHERT WERDEN",
+            _ => "NICHT IN DEN TOP 10"
+        };
     }
 
     private void HandlePilotNameInput(KeyboardState keyboardState)

@@ -25,7 +25,7 @@ public sealed class HighScoreSafetyTests : IDisposable
         var service = new HighScoreService(FilePath);
 
         Assert.Empty(service.Load());
-        Assert.False(service.Record("Pilot", 100, 1));
+        Assert.Equal(HighScoreRecordOutcome.StorageUnavailable, service.RecordWithOutcome("Pilot", 100, 1));
         Assert.Equal(original, File.ReadAllText(FilePath));
         Assert.Empty(Directory.GetFiles(_directory, "*.tmp"));
 
@@ -55,11 +55,30 @@ public sealed class HighScoreSafetyTests : IDisposable
         var service = new HighScoreService(FilePath);
         using (var locked = new FileStream(FilePath, FileMode.Open, FileAccess.ReadWrite, FileShare.None))
         {
-            Assert.False(service.Record("Pilot", 100, 1));
+            Assert.Equal(HighScoreRecordOutcome.StorageUnavailable, service.RecordWithOutcome("Pilot", 100, 1));
         }
 
         Assert.Equal("[]", File.ReadAllText(FilePath));
         Assert.True(service.Record("Pilot", 100, 1));
+    }
+
+    [Fact]
+    public void Record_WhenScoreDoesNotRank_LeavesTheFileUntouched()
+    {
+        var service = new HighScoreService(FilePath);
+        for (var index = 1; index <= 10; index++)
+        {
+            Assert.True(service.Record($"Pilot {index}", index * 100, 1));
+        }
+        File.SetLastWriteTimeUtc(FilePath, new DateTime(2000, 1, 1, 0, 0, 0, DateTimeKind.Utc));
+        var originalTime = File.GetLastWriteTimeUtc(FilePath);
+        var original = File.ReadAllBytes(FilePath);
+
+        Assert.Equal(HighScoreRecordOutcome.NotRanked, service.RecordWithOutcome("Below top ten", 50, 1));
+
+        Assert.Equal(originalTime, File.GetLastWriteTimeUtc(FilePath));
+        Assert.Equal(original, File.ReadAllBytes(FilePath));
+        Assert.DoesNotContain(service.Load(), entry => entry.PlayerName == "Below top ten");
     }
 
     public void Dispose() => Directory.Delete(_directory, recursive: true);

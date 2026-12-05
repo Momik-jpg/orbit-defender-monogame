@@ -48,6 +48,6 @@ sealed class PreviewHighScores : IHighScoreService
                 Level = 11 - rank
             }).ToArray();
 
-    public bool Record(string playerName, int score, int level) =>
+    public HighScoreRecordOutcome RecordWithOutcome(string playerName, int score, int level) =>
         throw new InvalidOperationException("The menu preview must not record scores.");
 }
