@@ -1,6 +1,7 @@
 using Microsoft.Xna.Framework;
 using Microsoft.Xna.Framework.Input;
 using OrbitDefender.Core;
+using OrbitDefender.Models;
 using OrbitDefender.Services;
 using Xunit;
 
@@ -29,6 +30,46 @@ public sealed class ControllerInputTests
 
         SamplePad(Buttons.None, new Vector2(0.08f, 0.09f));
         Assert.Equal(Vector2.Zero, _input.MovementDirection);
+    }
+
+    [Theory]
+    [InlineData(0.0f, 0.0f, 0.0f, 0.0f)]
+    [InlineData(0.08f, 0.09f, 0.0f, 0.0f)]
+    [InlineData(0.25f, 0.0f, 0.25f, 0.0f)]
+    [InlineData(-0.3f, 0.4f, -0.3f, -0.4f)]
+    [InlineData(1.0f, 0.0f, 1.0f, 0.0f)]
+    public void AnalogStickStrengthControlsShipSpeed(
+        float stickX, float stickY, float expectedX, float expectedY)
+    {
+        SamplePad(Buttons.None, new Vector2(stickX, stickY));
+        var movement = MoveShip();
+        Assert.Equal(expectedX, movement.X, 3);
+        Assert.Equal(expectedY, movement.Y, 3);
+    }
+
+    [Fact]
+    public void DigitalDiagonalsAreCappedAtFullShipSpeed()
+    {
+        var component = 1f / MathF.Sqrt(2f);
+        SamplePad(Buttons.DPadRight | Buttons.DPadDown);
+        var dpad = MoveShip();
+        Assert.Equal(component, dpad.X, 3);
+        Assert.Equal(component, dpad.Y, 3);
+
+        _keyboard = new KeyboardState(Keys.Right, Keys.Down);
+        SamplePad(Buttons.None, -Vector2.UnitX);
+        var keyboard = MoveShip();
+        Assert.Equal(component, keyboard.X, 3);
+        Assert.Equal(component, keyboard.Y, 3);
+    }
+
+    private Vector2 MoveShip()
+    {
+        const float seconds = 0.2f;
+        var start = new Vector2(500f, 500f);
+        var ship = new PlayerShip(start);
+        ship.Update(seconds, _input.MovementDirection, new Rectangle(0, 0, 1000, 1000));
+        return (ship.Position - start) / (GameSettings.PlayerSpeed * seconds);
     }
 
     [Fact]

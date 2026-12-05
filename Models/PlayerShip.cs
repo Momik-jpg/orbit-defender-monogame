@@ -25,7 +25,8 @@ public sealed class PlayerShip
 
     public void Update(float deltaSeconds, Vector2 movementDirection, Rectangle playBounds)
     {
-        if (movementDirection != Vector2.Zero)
+        // Preserve partial analogue input while capping digital diagonals at full speed.
+        if (movementDirection.LengthSquared() > 1f)
         {
             movementDirection.Normalize();
         }
