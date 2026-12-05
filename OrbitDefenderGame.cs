@@ -187,11 +187,46 @@ public sealed class OrbitDefenderGame : Game
             return;
         }
 
+        DrawScene();
+        base.Draw(gameTime);
+    }
+
+    internal void SaveScenePreview(Stream output)
+    {
+        // A virtual window may still have its initial drawable size when the
+        // back buffer has already been resized. Use a full-size render target.
+        var viewport = GraphicsDevice.Viewport;
+        using var target = new RenderTarget2D(
+            GraphicsDevice, viewport.Width, viewport.Height, false,
+            SurfaceFormat.Color, DepthFormat.None, 0, RenderTargetUsage.PreserveContents);
+        GraphicsDevice.SetRenderTarget(target);
+        try
+        {
+            DrawScene();
+        }
+        finally
+        {
+            GraphicsDevice.SetRenderTarget(null);
+        }
+
+        var pixels = new Color[checked(target.Width * target.Height)];
+        target.GetData(pixels);
+        if (pixels.Any(pixel => pixel.A == 0) ||
+            pixels.All(pixel => pixel == pixels[0]))
+        {
+            throw new InvalidOperationException("The scene preview is blank or incomplete.");
+        }
+
+        target.SaveAsPng(output, target.Width, target.Height);
+    }
+
+    private void DrawScene()
+    {
         var playBounds = GetPlayBounds();
 
         GraphicsDevice.Clear(new Color(7, 11, 18));
 
-        _spriteBatch.Begin(samplerState: SamplerState.PointClamp);
+        _spriteBatch!.Begin(samplerState: SamplerState.PointClamp);
 
         DrawBackground(playBounds);
         DrawStars();
@@ -207,8 +242,6 @@ public sealed class OrbitDefenderGame : Game
         DrawOverlay(playBounds);
 
         _spriteBatch.End();
-
-        base.Draw(gameTime);
     }
 
     private void StartMenuState()
