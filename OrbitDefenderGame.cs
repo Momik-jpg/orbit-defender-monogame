@@ -501,7 +501,7 @@ public sealed class OrbitDefenderGame : Game
     private void RefreshHighScores()
     {
         _highScores.Clear();
-        foreach (var entry in _highScoreService.Load().Take(5))
+        foreach (var entry in _highScoreService.Load().Take(GameSettings.MaxHighScores))
         {
             _highScores.Add(entry);
         }
@@ -596,9 +596,9 @@ public sealed class OrbitDefenderGame : Game
                 DrawCenteredText("ORBIT DEFENDER", playBounds.Center.X, playBounds.Top + 120, 4, new Color(156, 226, 255));
                 DrawCenteredText("ARCADE IM WELTRAUM", playBounds.Center.X, playBounds.Top + 182, 2, Color.White);
                 DrawCenteredText("ENTER START", playBounds.Center.X, playBounds.Top + 228, 2, new Color(170, 255, 220));
-                DrawCenteredText("WASD ODER PFEILE  SPACE SCHIESSEN  P PAUSE", playBounds.Center.X, playBounds.Top + 264, 1, new Color(200, 211, 224));
+                DrawCenteredText("WASD ODER PFEILE  SPACE SCHIESSEN  P PAUSE", playBounds.Center.X, playBounds.Top + 264, 2, new Color(200, 211, 224));
                 DrawCenteredText($"PILOT NAME {_pilotName}", playBounds.Center.X, playBounds.Top + 312, 2, new Color(255, 241, 194));
-                DrawCenteredText("NAME TIPPEN  BACKSPACE LOESCHT", playBounds.Center.X, playBounds.Top + 346, 1, new Color(194, 207, 222));
+                DrawCenteredText("NAME TIPPEN  BACKSPACE LOESCHT", playBounds.Center.X, playBounds.Top + 346, 2, new Color(194, 207, 222));
 
                 DrawCenteredText($"TOP {GameSettings.MaxHighScores} HIGHSCORES", playBounds.Center.X, playBounds.Top + 380, 2, new Color(255, 223, 165));
                 DrawHighScoreList(playBounds.Center.X, playBounds.Top + 420);
@@ -610,7 +610,7 @@ public sealed class OrbitDefenderGame : Game
             case GameMode.GameOver:
                 DrawCenteredText("RUN BEENDET", playBounds.Center.X, playBounds.Center.Y - 96, 3, new Color(255, 191, 191));
                 DrawCenteredText($"SCORE {_session.Score}  LEVEL {_session.Level}", playBounds.Center.X, playBounds.Center.Y - 48, 2, Color.White);
-                DrawCenteredText(_statusMessage, playBounds.Center.X, playBounds.Center.Y - 14, 1, new Color(164, 214, 255));
+                DrawCenteredText(_statusMessage, playBounds.Center.X, playBounds.Center.Y - 14, 2, new Color(164, 214, 255));
                 DrawCenteredText("ENTER NEUSTART  ESC MENUE", playBounds.Center.X, playBounds.Center.Y + 24, 2, new Color(170, 255, 220));
                 DrawHighScoreList(playBounds.Center.X, playBounds.Center.Y + 92);
                 break;
@@ -621,7 +621,7 @@ public sealed class OrbitDefenderGame : Game
     {
         if (_highScores.Count == 0)
         {
-            DrawCenteredText("NOCH KEINE EINTRAEGE", centerX, startY, 1, new Color(200, 211, 224));
+            DrawCenteredText("NOCH KEINE EINTRAEGE", centerX, startY, 2, new Color(200, 211, 224));
             return;
         }
 
@@ -629,7 +629,7 @@ public sealed class OrbitDefenderGame : Game
         {
             var entry = _highScores[index];
             var line = $"{index + 1}. {entry.PlayerName.ToUpperInvariant()}  {entry.Score} P  L{entry.Level}";
-            DrawCenteredText(line, centerX, startY + (index * 22), 1, new Color(214, 223, 236));
+            DrawCenteredText(line, centerX, startY + (index * 22), 2, new Color(214, 223, 236));
         }
     }
 
