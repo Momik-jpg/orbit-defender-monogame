@@ -20,6 +20,8 @@ Orbit Defender ist ein Arcade-Spiel in C# und MonoGame DesktopGL. Du steuerst ei
 - persistente Top-10-Highscores als JSON im lokalen Benutzerprofil, nicht im Startordner
 - atomare Highscore-Speicherung mit Schreibsperre für parallele Spielinstanzen; das Spiel unterscheidet fehlende Platzierung und Speicherfehler
 
+Beim Ändern der Fenstergrösse bleiben die Spielregeln gleich: Das Spielfeld bleibt logisch 1280 × 720 gross. Bei einem anderen Seitenverhältnis wird es passend eingerahmt, ohne dass bereits sichtbare Asteroiden plötzlich als verpasst zählen.
+
 ## Projektaufbau (OOP)
 ```text
 Core/
@@ -70,7 +72,7 @@ Beende alle Spielinstanzen und sichere die alte Datei ausserhalb des Repositorie
 dotnet test ./tests/OrbitDefender.Tests/OrbitDefender.Tests.csproj
 ```
 
-Die Tests brauchen kein Spielfenster. Sie prüfen reproduzierbare Asteroiden, Spawn-Grenzen, Skalierung und Wiederverwendung von Sternen. Die [Highscore-Tests](tests/OrbitDefender.Tests/HighScoreSafetyTests.cs) setzen beschädigte oder gesperrte Dateien ein: Der Speicherdienst meldet keinen Erfolg, die Originaldatei bleibt unangetastet und nach der Reparatur sind neue Einträge wieder möglich. Die CI führt die Tests unter Windows und Linux aus. Ein separater Linux-Starttest öffnet das Spiel mit Software-OpenGL und führt drei Frames aus. Das dabei gerenderte Startmenü liegt im jeweiligen [CI-Lauf](https://github.com/Momik-jpg/orbit-defender-monogame/actions/workflows/ci.yml) als Vorschau-Artefakt. Der Starttest ersetzt keinen Spieltest auf einem echten Windows-PC.
+Die Tests brauchen kein Spielfenster. Sie prüfen reproduzierbare Asteroiden, Spawn-Grenzen, Skalierung und Wiederverwendung von Sternen. Die [Highscore-Tests](tests/OrbitDefender.Tests/HighScoreSafetyTests.cs) setzen beschädigte oder gesperrte Dateien ein: Der Speicherdienst meldet keinen Erfolg, die Originaldatei bleibt unangetastet und nach der Reparatur sind neue Einträge wieder möglich. Die CI führt die Tests unter Windows und Linux aus. Ein separater Linux-Starttest öffnet das Spiel mit Software-OpenGL und führt drei Frames aus. Gerenderte Startmenüs und eine Spielansicht mit synthetischer Eingabe liegen im jeweiligen [CI-Lauf](https://github.com/Momik-jpg/orbit-defender-monogame/actions/workflows/ci.yml) als Vorschau-Artefakt. Der Starttest ersetzt keinen Spieltest auf einem echten Windows-PC.
 
 ## Steuerung
 - Bewegung: `WASD` oder Pfeiltasten

@@ -35,7 +35,7 @@ jobs:
           sudo apt-get update
           sudo apt-get install -y --no-install-recommends xvfb xauth libgl1 libgl1-mesa-dri
       - run: dotnet build tests/OrbitDefender.Smoke/OrbitDefender.Smoke.csproj -c Release
-      - name: Open the game and run three frames
+      - name: Open the game and render menu and gameplay
         env:
           LIBGL_ALWAYS_SOFTWARE: "1"
           SDL_AUDIODRIVER: dummy
@@ -43,11 +43,11 @@ jobs:
           XDG_DATA_HOME: ${{ runner.temp }}/orbit-defender-smoke
         run: |
           mkdir -p "$XDG_DATA_HOME"
-          timeout 45s xvfb-run --auto-servernum dotnet run --no-build --project tests/OrbitDefender.Smoke/OrbitDefender.Smoke.csproj -c Release -- "$XDG_DATA_HOME/menu.png" "$XDG_DATA_HOME/menu-small.png"
-      - name: Upload rendered menu preview
+          timeout 45s xvfb-run --auto-servernum dotnet run --no-build --project tests/OrbitDefender.Smoke/OrbitDefender.Smoke.csproj -c Release -- "$XDG_DATA_HOME/menu.png" "$XDG_DATA_HOME/menu-small.png" "$XDG_DATA_HOME/gameplay-small.png"
+      - name: Upload rendered menu and gameplay previews
         uses: actions/upload-artifact@v4
         with:
           name: orbit-defender-menu
-          path: ${{ runner.temp }}/orbit-defender-smoke/menu*.png
+          path: ${{ runner.temp }}/orbit-defender-smoke/*.png
           if-no-files-found: error
           retention-days: 14

@@ -1,14 +1,16 @@
+using Microsoft.Xna.Framework;
 using OrbitDefender;
 using OrbitDefender.Core;
 using OrbitDefender.Models;
 using OrbitDefender.Services;
 
-if (args.Length > 2)
+if (args.Length > 3)
 {
-    throw new ArgumentException("Use up to two optional PNG output paths.");
+    throw new ArgumentException("Use up to three optional PNG output paths.");
 }
 
-using var game = new OrbitDefenderGame(new PreviewHighScores());
+var controls = new PreviewInput();
+using var game = new OrbitDefenderGame(new PreviewHighScores(), controls);
 for (var frame = 0; frame < 3; frame++)
 {
     game.RunOneFrame();
@@ -29,11 +31,39 @@ if (args.Length >= 1)
     Console.WriteLine($"Wrote rendered menu preview: {viewport.Width}x{viewport.Height}.");
 }
 
-if (args.Length == 2)
+if (args.Length >= 2)
 {
     using var output = File.Create(args[1]);
     game.SaveScenePreview(output, width: 640, height: 360);
     Console.WriteLine("Wrote small-window menu preview: 640x360.");
+}
+
+if (args.Length == 3)
+{
+    controls.Start = true;
+    game.RunOneFrame();
+    controls.Start = false;
+    game.RunOneFrame();
+    if (game.CurrentMode != GameMode.Playing)
+    {
+        throw new InvalidOperationException("Synthetic input did not start a game.");
+    }
+
+    using var output = File.Create(args[2]);
+    game.SaveScenePreview(output, width: 640, height: 480);
+    Console.WriteLine("Wrote rendered gameplay at 640x480 with the same logical playfield.");
+}
+
+sealed class PreviewInput : IInputService
+{
+    public bool Start { get; set; }
+    public Vector2 MovementDirection => Vector2.Zero;
+    public bool IsShootPressed => false;
+    public bool IsPausePressed => false;
+    public bool IsStartPressed => Start;
+    public bool IsRestartPressed => false;
+    public bool IsBackPressed => false;
+    public void Update() { }
 }
 
 // Real menu rendering with ten fictional scores; never touches local user data.

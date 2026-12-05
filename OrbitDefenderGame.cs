@@ -71,6 +71,7 @@ public sealed class OrbitDefenderGame : Game
 
     private SpriteBatch? _spriteBatch;
     private Texture2D? _pixel;
+    private RasterizerState? _playfieldRasterizer;
 
     private GameSession _session = new();
     private PlayerShip _player = null!;
@@ -87,7 +88,7 @@ public sealed class OrbitDefenderGame : Game
     {
     }
 
-    internal OrbitDefenderGame(IHighScoreService highScoreService)
+    internal OrbitDefenderGame(IHighScoreService highScoreService, IInputService? inputService = null)
     {
         _graphics = new GraphicsDeviceManager(this);
         _graphics.PreferredBackBufferWidth = GameSettings.WindowWidth;
@@ -99,10 +100,17 @@ public sealed class OrbitDefenderGame : Game
         Window.AllowUserResizing = true;
         Window.Title = "Orbit Defender - Andrin Portfolio";
 
-        _inputService = new InputService();
+        _inputService = inputService ?? new InputService();
         _spawnService = new SpawnService();
         _collisionService = new CollisionService();
         _highScoreService = highScoreService;
+    }
+
+    protected override void UnloadContent()
+    {
+        _playfieldRasterizer?.Dispose();
+        _playfieldRasterizer = null;
+        base.UnloadContent();
     }
 
     protected override void Initialize()
@@ -116,6 +124,7 @@ public sealed class OrbitDefenderGame : Game
         _spriteBatch = new SpriteBatch(GraphicsDevice);
         _pixel = new Texture2D(GraphicsDevice, 1, 1);
         _pixel.SetData(new[] { Color.White });
+        _playfieldRasterizer ??= new RasterizerState { CullMode = CullMode.None, ScissorTestEnable = true };
 
         _spawnService.PopulateStars(_stars, GetPlayBounds());
         RefreshHighScores();
@@ -227,37 +236,54 @@ public sealed class OrbitDefenderGame : Game
     private void DrawScene()
     {
         var playBounds = GetPlayBounds();
+        var viewport = GraphicsDevice.Viewport.Bounds;
+        var layout = PlayfieldLayout.Fit(viewport);
+        var showGameplay = _mode is GameMode.Playing or GameMode.Paused or GameMode.GameOver;
+        var dim = _mode is GameMode.Paused or GameMode.GameOver;
 
         GraphicsDevice.Clear(new Color(7, 11, 18));
 
-        _spriteBatch!.Begin(samplerState: SamplerState.PointClamp);
-
-        DrawBackground(playBounds);
-        DrawStars();
-
-        if (_mode is GameMode.Playing or GameMode.Paused or GameMode.GameOver)
+        var originalClip = GraphicsDevice.ScissorRectangle;
+        GraphicsDevice.ScissorRectangle = layout.Clip;
+        try
         {
-            DrawPlayer();
-            DrawShots();
-            DrawAsteroids();
-            DrawHud(playBounds);
+            _spriteBatch!.Begin(samplerState: SamplerState.PointClamp,
+                rasterizerState: _playfieldRasterizer, transformMatrix: layout.Transform);
+            DrawBackground(playBounds);
+            DrawStars();
+
+            if (showGameplay)
+            {
+                DrawPlayer();
+                DrawShots();
+                DrawAsteroids();
+            }
+
+            _spriteBatch.End();
+        }
+        finally
+        {
+            GraphicsDevice.ScissorRectangle = originalClip;
         }
 
-        if (_mode is GameMode.Paused or GameMode.GameOver)
+        if (showGameplay)
         {
-            DrawRect(playBounds, new Color(4, 5, 8) * (_mode == GameMode.Paused ? 0.55f : 0.6f));
+            // HUD text stays in actual screen pixels and wraps for narrow windows.
+            _spriteBatch!.Begin(samplerState: SamplerState.PointClamp);
+            DrawHud(layout.Clip);
+            if (dim)
+            {
+                DrawRect(viewport, new Color(4, 5, 8) * (_mode == GameMode.Paused ? 0.55f : 0.6f));
+            }
+            _spriteBatch.End();
         }
-
-        _spriteBatch.End();
 
         if (_mode != GameMode.Playing)
         {
-            // Gameplay keeps using the actual viewport. Only the overlay uses a
-            // fitted design canvas, so the last score row survives a small window.
-            _spriteBatch.Begin(
+            _spriteBatch!.Begin(
                 samplerState: SamplerState.PointClamp,
-                transformMatrix: OverlayLayout.FitToViewport(playBounds.Width, playBounds.Height));
-            DrawOverlay(new Rectangle(0, 0, GameSettings.WindowWidth, GameSettings.WindowHeight));
+                transformMatrix: OverlayLayout.FitToViewport(viewport.Width, viewport.Height));
+            DrawOverlay(playBounds);
             _spriteBatch.End();
         }
     }
@@ -510,10 +536,9 @@ public sealed class OrbitDefenderGame : Game
         }
     }
 
-    private Rectangle GetPlayBounds()
-    {
-        return GraphicsDevice?.Viewport.Bounds ?? new Rectangle(0, 0, GameSettings.WindowWidth, GameSettings.WindowHeight);
-    }
+    internal GameMode CurrentMode => _mode;
+
+    internal static Rectangle GetPlayBounds() => PlayfieldLayout.WorldBounds;
 
     private void DrawBackground(Rectangle playBounds)
     {
