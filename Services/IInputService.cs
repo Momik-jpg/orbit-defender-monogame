@@ -11,6 +11,7 @@ public interface IInputService
     bool IsStartPressed { get; }
     bool IsRestartPressed { get; }
     bool IsBackPressed { get; }
+    bool HasGamepad => false;
     bool ShouldQuit(GameMode mode) => false;
 
     void Update();

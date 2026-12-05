@@ -114,6 +114,25 @@ public sealed class ControllerInputTests
         Assert.True(_input.ShouldQuit(GameMode.Menu));
     }
 
+    [Fact]
+    public void ControllerPromptsAppearAndDisappearWithTheDevice()
+    {
+        Assert.True(_input.HasGamepad);
+        var mixed = ControlPrompts.For(_input.HasGamepad);
+        Assert.Contains("ODER A START", mixed.Start);
+        Assert.Contains("START PAUSE", mixed.Play);
+        Assert.Contains("START FORTSETZEN", mixed.Resume);
+        Assert.Contains("ODER B MENUE", mixed.GameOver);
+
+        _pad = default;
+        _input.Update();
+        Assert.False(_input.HasGamepad);
+        var keyboard = ControlPrompts.For(_input.HasGamepad);
+        Assert.Equal("ENTER START", keyboard.Start);
+        Assert.Equal("ENTER ODER P FORTSETZEN", keyboard.Resume);
+        Assert.Equal("ENTER NEUSTART  ESC MENUE", keyboard.GameOver);
+    }
+
     private void SamplePad(Buttons buttons, Vector2 left = default)
     {
         _pad = new GamePadState(left, Vector2.Zero, 0f, 0f, buttons);

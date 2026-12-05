@@ -78,6 +78,8 @@ public sealed class InputService : IInputService
     public bool IsRestartPressed => IsStartPressed || IsKeyPressed(Keys.R);
     public bool IsBackPressed => IsKeyPressed(Keys.Escape) || IsGamePadPressed(Buttons.B);
 
+    public bool HasGamepad => _currentGamePad.IsConnected;
+
     public bool ShouldQuit(GameMode mode) => mode == GameMode.Menu && IsGamePadPressed(Buttons.Back);
 
     public void Update()
