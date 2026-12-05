@@ -577,18 +577,70 @@ public sealed class OrbitDefenderGame : Game
 
     private void DrawHud(Rectangle playBounds)
     {
-        var topText = $"SCORE {_session.Score}  LIVES {_session.Lives}  LEVEL {_session.Level}  TIME {_session.SurvivalSeconds:0.0}";
-        DrawText(topText, new Vector2(playBounds.Left + 22, playBounds.Top + 16), 2, Color.White);
+        var (rows, scale, margin, cooldownWidth) = BuildHudLayout(_session, playBounds.Width);
+        var x = playBounds.Left + margin;
+        var y = playBounds.Top + 16;
+        foreach (var row in rows)
+        {
+            DrawText(row, new Vector2(x, y), scale, Color.White);
+            y += 7 * scale + 6;
+        }
 
-        var cooldownBarX = playBounds.Left + 22;
-        var cooldownBarY = playBounds.Top + 40;
-        var cooldownWidth = 170;
-        var cooldownHeight = 10;
+        var cooldownY = y + 4;
+        const int cooldownHeight = 10;
+        if (cooldownWidth > 0)
+        {
+            DrawRect(new Rectangle(x, cooldownY, cooldownWidth, cooldownHeight), new Color(46, 61, 79));
+            DrawRect(
+                new Rectangle(x, cooldownY, (int)(cooldownWidth * _player.CooldownRatio), cooldownHeight),
+                new Color(92, 234, 199));
+        }
+    }
 
-        DrawRect(new Rectangle(cooldownBarX, cooldownBarY, cooldownWidth, cooldownHeight), new Color(46, 61, 79));
-        DrawRect(
-            new Rectangle(cooldownBarX, cooldownBarY, (int)(cooldownWidth * _player.CooldownRatio), cooldownHeight),
-            new Color(92, 234, 199));
+    internal static (IReadOnlyList<string> Rows, int Scale, int Margin, int BarWidth)
+        BuildHudLayout(GameSession session, int width)
+    {
+        var margin = Math.Clamp(width / 12, 4, 22);
+        var availableWidth = Math.Max(0, width - 2 * margin);
+        string[] fields =
+        [
+            FormattableString.Invariant($"SCORE {session.Score}"),
+            FormattableString.Invariant($"LIVES {session.Lives}"),
+            FormattableString.Invariant($"LEVEL {session.Level}"),
+            FormattableString.Invariant($"TIME {session.SurvivalSeconds:0.0}")
+        ];
+
+        // Keep the 2x pixel font when the metrics fit in two rows. On narrower windows
+        // use 1x so the HUD leaves more vertical space for play.
+        var scale = MeasureTextWidth(fields[0] + "  " + fields[1], 2) <= availableWidth &&
+            MeasureTextWidth(fields[2] + "  " + fields[3], 2) <= availableWidth ? 2 : 1;
+        var rows = new List<string>(4);
+        var row = string.Empty;
+        foreach (var field in fields)
+        {
+            if (MeasureTextWidth(field, scale) > availableWidth)
+            {
+                // Only reachable at extremely small window sizes.
+                continue;
+            }
+
+            var candidate = row.Length == 0 ? field : row + "  " + field;
+            if (MeasureTextWidth(candidate, scale) <= availableWidth)
+            {
+                row = candidate;
+            }
+            else
+            {
+                rows.Add(row);
+                row = field;
+            }
+        }
+        if (row.Length > 0)
+        {
+            rows.Add(row);
+        }
+
+        return (rows, scale, margin, Math.Min(170, availableWidth));
     }
 
     private void DrawOverlay(Rectangle playBounds)
