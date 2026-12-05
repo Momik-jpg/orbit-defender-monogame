@@ -1,4 +1,5 @@
 using Microsoft.Xna.Framework;
+using OrbitDefender.Core;
 
 namespace OrbitDefender.Services;
 
@@ -10,6 +11,7 @@ public interface IInputService
     bool IsStartPressed { get; }
     bool IsRestartPressed { get; }
     bool IsBackPressed { get; }
+    bool ShouldQuit(GameMode mode) => false;
 
     void Update();
 }

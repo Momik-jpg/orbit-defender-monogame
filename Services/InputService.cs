@@ -1,5 +1,6 @@
 using Microsoft.Xna.Framework;
 using Microsoft.Xna.Framework.Input;
+using OrbitDefender.Core;
 
 namespace OrbitDefender.Services;
 
@@ -76,6 +77,8 @@ public sealed class InputService : IInputService
     public bool IsStartPressed => IsKeyPressed(Keys.Enter) || IsGamePadPressed(Buttons.A) || IsGamePadPressed(Buttons.Start);
     public bool IsRestartPressed => IsStartPressed || IsKeyPressed(Keys.R);
     public bool IsBackPressed => IsKeyPressed(Keys.Escape) || IsGamePadPressed(Buttons.B);
+
+    public bool ShouldQuit(GameMode mode) => mode == GameMode.Menu && IsGamePadPressed(Buttons.Back);
 
     public void Update()
     {

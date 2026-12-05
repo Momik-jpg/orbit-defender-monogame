@@ -122,7 +122,7 @@ public sealed class OrbitDefenderGame : Game
         _inputService.Update();
         var keyboardState = Keyboard.GetState();
 
-        if (GamePad.GetState(PlayerIndex.One).Buttons.Back == ButtonState.Pressed)
+        if (_inputService.ShouldQuit(_mode))
         {
             Exit();
             return;

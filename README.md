@@ -77,7 +77,7 @@ dotnet test tests/OrbitDefender.Tests/OrbitDefender.Tests.csproj
 
 ### Gamepad
 
-Mit linkem Stick oder Steuerkreuz bewegen; **A** startet, schiesst oder startet einen neuen Lauf. **Start** pausiert und setzt fort. **B** führt nach Game Over zurück ins Menü, **Back/Select** beendet das Spiel. Den Pilotennamen gibst du weiterhin über die Tastatur ein.
+Mit linkem Stick oder Steuerkreuz bewegen; **A** startet, schiesst oder startet einen neuen Lauf. **Start** pausiert und setzt fort. **B** führt nach Game Over zurück ins Menü, **Back/Select** beendet das Spiel nur im Hauptmenü; ein laufender oder pausierter Spielstand wird dadurch nicht geschlossen. Den Pilotennamen gibst du weiterhin über die Tastatur ein.
 
 ## Was ich gelernt habe
 - grössere C#-Projekte in klare Komponenten aufteilen

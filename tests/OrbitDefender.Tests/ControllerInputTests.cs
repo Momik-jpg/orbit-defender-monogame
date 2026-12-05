@@ -1,5 +1,6 @@
 using Microsoft.Xna.Framework;
 using Microsoft.Xna.Framework.Input;
+using OrbitDefender.Core;
 using OrbitDefender.Services;
 using Xunit;
 
@@ -82,6 +83,35 @@ public sealed class ControllerInputTests
         SamplePad(Buttons.None);
         SamplePad(Buttons.A);
         Assert.True(_input.IsStartPressed);
+    }
+
+    [Fact]
+    public void BackAndSelectOnlyQuitOnANewPressInTheMainMenu()
+    {
+        SamplePad(Buttons.Back);
+        Assert.False(_input.ShouldQuit(GameMode.Playing));
+        Assert.False(_input.ShouldQuit(GameMode.Paused));
+        Assert.False(_input.ShouldQuit(GameMode.GameOver));
+        Assert.True(_input.ShouldQuit(GameMode.Menu));
+
+        SamplePad(Buttons.Back);
+        Assert.False(_input.ShouldQuit(GameMode.Menu));
+        SamplePad(Buttons.None);
+        SamplePad(Buttons.B);
+        Assert.False(_input.ShouldQuit(GameMode.Menu));
+        Assert.True(_input.IsBackPressed);
+    }
+
+    [Fact]
+    public void ReconnectingWithBackHeldDoesNotQuitTheGame()
+    {
+        _pad = default;
+        _input.Update();
+        SamplePad(Buttons.Back);
+        Assert.False(_input.ShouldQuit(GameMode.Menu));
+        SamplePad(Buttons.None);
+        SamplePad(Buttons.Back);
+        Assert.True(_input.ShouldQuit(GameMode.Menu));
     }
 
     private void SamplePad(Buttons buttons, Vector2 left = default)
