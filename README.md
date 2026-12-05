@@ -2,14 +2,13 @@
 
 [![CI](https://github.com/Momik-jpg/orbit-defender-monogame/actions/workflows/ci.yml/badge.svg)](https://github.com/Momik-jpg/orbit-defender-monogame/actions/workflows/ci.yml) [![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](LICENSE)
 
-## Kurz erklärt
-Orbit Defender ist mein grösstes C#-Game im Portfolio.  
-Ziel war, saubere Architektur, Spielmechanik und gute Bedienung in einem grösseren Projekt zu verbinden.
+Orbit Defender ist ein Arcade-Spiel in C# und MonoGame DesktopGL. Du steuerst ein Schiff, weichst Asteroiden aus und sammelst Punkte. Die zehn besten Ergebnisse bleiben lokal gespeichert.
+
+**Ohne Installation ansehen:** [Spielaufbau](#architektur) · [Highscore-Fix und Regressionstests](https://github.com/Momik-jpg/orbit-defender-monogame/pull/3) · [CI auf GitHub](https://github.com/Momik-jpg/orbit-defender-monogame/actions/workflows/ci.yml)
 
 ## Was kann das Projekt?
 - Echtzeit-Gameplay mit Game-Loop (`Menu`, `Playing`, `Paused`, `GameOver`)
 - Steuerung per WASD oder Pfeiltasten
-- schnelleres Schiff für flüssigeres Gameplay
 - Schusssystem mit Cooldown, Score und Level-Fortschritt
 - Gegner-Spawn mit steigender Schwierigkeit
 - Kollisionen (`Player <-> Asteroid`, `Laser <-> Asteroid`)
@@ -46,26 +45,22 @@ flowchart TD
 ```
 
 ## Start
-1. Voraussetzungen:
-   - .NET 8 SDK
-   - OpenGL-fähige Umgebung (MonoGame DesktopGL)
-2. Im Projektordner ausführen:
+
+Das Repository enthält den Quellcode. Es gibt keinen veröffentlichten Installer. Der aktuelle Stand verwendet .NET 8, das seit November 2026 nicht mehr unterstützt wird. Ein Wechsel auf einen unterstützten Stand ist hier noch nicht verifiziert. Für eine schnelle Code-Review reichen die Links oben; du musst kein altes SDK installieren.
+
+Mit bereits vorhandenem .NET 8 SDK und einer OpenGL-fähigen Desktop-Umgebung kannst du im Repository-Ordner starten:
 
 ```powershell
-dotnet restore
-dotnet run
+dotnet run --project ./10-orbit-defender-monogame.csproj
 ```
 
 ## Tests
 
-Der Spawn-Service akzeptiert optional einen `Random` mit festem Seed.
-Die Tests prüfen reproduzierbare Asteroiden, Spawn-Grenzen, Level-Skalierung
-und die Erzeugung sowie Wiederverwendung von Sternen ohne Spielfenster.
-Im normalen Spiel bleibt die Zufallsquelle automatisch erzeugt.
-
 ```powershell
-dotnet test tests/OrbitDefender.Tests/OrbitDefender.Tests.csproj
+dotnet test ./tests/OrbitDefender.Tests/OrbitDefender.Tests.csproj
 ```
+
+Die Tests brauchen kein Spielfenster. Sie prüfen reproduzierbare Asteroiden, Spawn-Grenzen, Skalierung und Wiederverwendung von Sternen. Die [Highscore-Tests](tests/OrbitDefender.Tests/HighScoreSafetyTests.cs) setzen beschädigte oder gesperrte Dateien ein: Der Speicherdienst meldet keinen Erfolg, die Originaldatei bleibt unangetastet und nach der Reparatur sind neue Einträge wieder möglich. Die CI führt die Tests auf GitHub aus.
 
 ## Steuerung
 - Bewegung: `WASD` oder Pfeiltasten
