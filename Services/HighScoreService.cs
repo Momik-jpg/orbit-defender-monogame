@@ -11,15 +11,23 @@ public sealed class HighScoreService : IHighScoreService
         WriteIndented = true
     };
 
-    private readonly string _filePath;
+    private readonly string? _filePath;
 
     public HighScoreService(string? filePath = null)
+        : this(filePath, filePath is null
+            ? Environment.GetFolderPath(
+                Environment.SpecialFolder.LocalApplicationData, Environment.SpecialFolderOption.DoNotVerify)
+            : null)
     {
-        _filePath = filePath ?? Path.Combine(
-            Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),
-            "AndrinPortfolio",
-            "OrbitDefender",
-            "highscores.json");
+    }
+
+    internal HighScoreService(string? filePath, string? appData)
+    {
+        // The profile folder need not exist yet, but it must never fall back
+        // to a relative path in the directory the game was launched from.
+        _filePath = filePath ?? (appData is not null && Path.IsPathFullyQualified(appData)
+            ? Path.Combine(appData, "AndrinPortfolio", "OrbitDefender", "highscores.json")
+            : null);
     }
 
     public IReadOnlyList<HighScoreEntry> Load()
@@ -31,9 +39,14 @@ public sealed class HighScoreService : IHighScoreService
     private bool TryLoad(out List<HighScoreEntry> entries)
     {
         entries = new List<HighScoreEntry>();
+        if (_filePath is not { } filePath)
+        {
+            return false;
+        }
+
         try
         {
-            var rawJson = File.ReadAllText(_filePath);
+            var rawJson = File.ReadAllText(filePath);
             var loaded = JsonSerializer.Deserialize<List<HighScoreEntry>>(rawJson, _jsonOptions);
             if (loaded is null || loaded.Any(entry =>
                 entry is null || entry.Score <= 0 || string.IsNullOrWhiteSpace(entry.PlayerName)))
@@ -68,10 +81,15 @@ public sealed class HighScoreService : IHighScoreService
             return HighScoreRecordOutcome.NotRanked;
         }
 
+        if (_filePath is not { } filePath)
+        {
+            return HighScoreRecordOutcome.StorageUnavailable;
+        }
+
         try
         {
-            using var writeLock = AcquireWriteLock();
-            return RecordWhileLocked(playerName, score, level);
+            using var writeLock = AcquireWriteLock(filePath);
+            return RecordWhileLocked(filePath, playerName, score, level);
         }
         catch (Exception exception) when (exception is IOException or UnauthorizedAccessException
             or ArgumentException or NotSupportedException)
@@ -80,11 +98,11 @@ public sealed class HighScoreService : IHighScoreService
         }
     }
 
-    private FileStream AcquireWriteLock()
+    private static FileStream AcquireWriteLock(string filePath)
     {
         // The JSON is replaced atomically, so the lock has a separate, stable name.
         // Never remove the lock file: another process may already hold it.
-        var lockPath = Path.GetFullPath(_filePath) + ".lock";
+        var lockPath = Path.GetFullPath(filePath) + ".lock";
         Directory.CreateDirectory(Path.GetDirectoryName(lockPath)!);
         for (var attempt = 0; ; attempt++)
         {
@@ -101,7 +119,7 @@ public sealed class HighScoreService : IHighScoreService
         }
     }
 
-    private HighScoreRecordOutcome RecordWhileLocked(string playerName, int score, int level)
+    private HighScoreRecordOutcome RecordWhileLocked(string filePath, string playerName, int score, int level)
     {
         var normalizedName = string.IsNullOrWhiteSpace(playerName) ? GameSettings.DefaultPilotName : playerName.Trim();
         if (!TryLoad(out var existing))
@@ -128,7 +146,7 @@ public sealed class HighScoreService : IHighScoreService
             return HighScoreRecordOutcome.NotRanked;
         }
 
-        return Save(ranked) ? HighScoreRecordOutcome.Recorded : HighScoreRecordOutcome.StorageUnavailable;
+        return Save(filePath, ranked) ? HighScoreRecordOutcome.Recorded : HighScoreRecordOutcome.StorageUnavailable;
     }
 
     private static IEnumerable<HighScoreEntry> Normalize(IEnumerable<HighScoreEntry> entries)
@@ -140,21 +158,21 @@ public sealed class HighScoreService : IHighScoreService
             .ThenByDescending(entry => entry.CreatedAtUtc);
     }
 
-    private bool Save(List<HighScoreEntry> entries)
+    private bool Save(string filePath, List<HighScoreEntry> entries)
     {
         string? temporaryPath = null;
         try
         {
-            var directory = Path.GetDirectoryName(_filePath);
+            var directory = Path.GetDirectoryName(filePath);
             if (!string.IsNullOrWhiteSpace(directory))
             {
                 Directory.CreateDirectory(directory);
             }
 
             var json = JsonSerializer.Serialize(entries, _jsonOptions);
-            temporaryPath = $"{_filePath}.{Guid.NewGuid():N}.tmp";
+            temporaryPath = $"{filePath}.{Guid.NewGuid():N}.tmp";
             File.WriteAllText(temporaryPath, json);
-            File.Move(temporaryPath, _filePath, overwrite: true);
+            File.Move(temporaryPath, filePath, overwrite: true);
             return true;
         }
         catch

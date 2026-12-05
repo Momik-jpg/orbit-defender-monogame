@@ -99,5 +99,30 @@ public sealed class HighScoreSafetyTests : IDisposable
         Assert.Equal(new[] { "Second pilot", "Original pilot" }, first.Load().Select(entry => entry.PlayerName));
     }
 
+    [Theory]
+    [InlineData(null)]
+    [InlineData("")]
+    [InlineData("relative-profile")]
+    public void InvalidProfilePathDisablesPersistenceRatherThanUsingTheLaunchDirectory(string? profile)
+    {
+        var service = new HighScoreService(null, profile);
+
+        Assert.Empty(service.Load());
+        Assert.Equal(HighScoreRecordOutcome.StorageUnavailable, service.RecordWithOutcome("Synthetic pilot", 100, 1));
+    }
+
+    [Fact]
+    public void MissingAbsoluteProfileDirectoryIsCreatedWhenTheFirstScoreIsSaved()
+    {
+        var profile = Path.Combine(_directory, "not-created");
+        var service = new HighScoreService(null, profile);
+
+        Assert.False(Directory.Exists(profile));
+        Assert.Equal(HighScoreRecordOutcome.Recorded, service.RecordWithOutcome("Synthetic pilot", 100, 1));
+        var file = Path.Combine(profile, "AndrinPortfolio", "OrbitDefender", "highscores.json");
+        Assert.True(File.Exists(file));
+        Assert.Equal("Synthetic pilot", Assert.Single(service.Load()).PlayerName);
+    }
+
     public void Dispose() => Directory.Delete(_directory, recursive: true);
 }
