@@ -46,9 +46,9 @@ flowchart TD
 
 ## Start
 
-Das Repository enthält den Quellcode. Es gibt keinen veröffentlichten Installer. Der aktuelle Stand verwendet .NET 8, das seit November 2026 nicht mehr unterstützt wird. Ein Wechsel auf einen unterstützten Stand ist hier noch nicht verifiziert. Für eine schnelle Code-Review reichen die Links oben; du musst kein altes SDK installieren.
+Das Repository enthält den Quellcode. Es gibt keinen veröffentlichten Installer. Für eine schnelle Code-Review reichen die Links oben; du musst nichts installieren.
 
-Mit bereits vorhandenem .NET 8 SDK und einer OpenGL-fähigen Desktop-Umgebung kannst du im Repository-Ordner starten:
+Mit dem [.NET 10 SDK](https://dotnet.microsoft.com/download/dotnet/10.0) und einer OpenGL-fähigen Desktop-Umgebung kannst du im Repository-Ordner starten:
 
 ```powershell
 dotnet run --project ./10-orbit-defender-monogame.csproj
