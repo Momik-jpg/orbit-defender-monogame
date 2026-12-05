@@ -72,6 +72,7 @@ dotnet test tests/OrbitDefender.Tests/OrbitDefender.Tests.csproj
 - Schiessen: `SPACE`
 - Pause: `P`
 - Fortsetzen: `P` oder `ENTER`
+- Beim Wechsel zu einem anderen Fenster pausiert das Spiel. Zurück im Spielfenster mit `P` oder `ENTER` fortsetzen.
 - Neustart nach Game Over: `ENTER` oder `R`
 - Zurück ins Menü: `ESC`
 
