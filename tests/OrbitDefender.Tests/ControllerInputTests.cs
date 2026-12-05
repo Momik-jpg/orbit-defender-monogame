@@ -1,0 +1,92 @@
+using Microsoft.Xna.Framework;
+using Microsoft.Xna.Framework.Input;
+using OrbitDefender.Services;
+using Xunit;
+
+namespace OrbitDefender.Tests;
+
+public sealed class ControllerInputTests
+{
+    private KeyboardState _keyboard;
+    private GamePadState _pad;
+    private readonly InputService _input;
+
+    public ControllerInputTests()
+    {
+        _input = new InputService(() => _keyboard, () => _pad);
+        SamplePad(Buttons.None);
+    }
+
+    [Fact]
+    public void StickAndDpadMoveAndVerticalStickCoordinatesMatchTheScreen()
+    {
+        SamplePad(Buttons.None, new Vector2(-0.8f, 0.6f));
+        Assert.Equal(new Vector2(-0.8f, -0.6f), _input.MovementDirection);
+
+        SamplePad(Buttons.DPadRight | Buttons.DPadDown, new Vector2(-0.8f, 0.6f));
+        Assert.Equal(new Vector2(1f, 1f), _input.MovementDirection);
+
+        SamplePad(Buttons.None, new Vector2(0.08f, 0.09f));
+        Assert.Equal(Vector2.Zero, _input.MovementDirection);
+    }
+
+    [Fact]
+    public void PressingAIsAnEdgeSoStartingWithAHasNoHeldFireOnTheNextFrame()
+    {
+        SamplePad(Buttons.A);
+        Assert.True(_input.IsStartPressed);
+        Assert.True(_input.IsRestartPressed);
+        Assert.True(_input.IsShootPressed);
+
+        SamplePad(Buttons.A);
+        Assert.False(_input.IsStartPressed);
+        Assert.False(_input.IsShootPressed);
+
+        SamplePad(Buttons.None);
+        SamplePad(Buttons.A);
+        Assert.True(_input.IsShootPressed);
+    }
+
+    [Fact]
+    public void PauseAndReturnToMenuAreDistinctAndNotRepeatedWhileHeld()
+    {
+        SamplePad(Buttons.Start);
+        Assert.True(_input.IsPausePressed);
+        Assert.True(_input.IsStartPressed);
+        Assert.False(_input.IsBackPressed);
+
+        SamplePad(Buttons.B);
+        Assert.True(_input.IsBackPressed);
+        Assert.False(_input.IsPausePressed);
+
+        SamplePad(Buttons.B);
+        Assert.False(_input.IsBackPressed);
+    }
+
+    [Fact]
+    public void KeyboardStillWorksAndReconnectWithHeldButtonDoesNotStartARun()
+    {
+        _keyboard = new KeyboardState(Keys.Enter, Keys.Left);
+        SamplePad(Buttons.None, Vector2.UnitX);
+        Assert.True(_input.IsStartPressed);
+        Assert.Equal(new Vector2(-1f, 0f), _input.MovementDirection);
+
+        _keyboard = default;
+        _pad = default;
+        _input.Update();
+        Assert.Equal(Vector2.Zero, _input.MovementDirection);
+        SamplePad(Buttons.A);
+        Assert.False(_input.IsStartPressed);
+        Assert.False(_input.IsShootPressed);
+
+        SamplePad(Buttons.None);
+        SamplePad(Buttons.A);
+        Assert.True(_input.IsStartPressed);
+    }
+
+    private void SamplePad(Buttons buttons, Vector2 left = default)
+    {
+        _pad = new GamePadState(left, Vector2.Zero, 0f, 0f, buttons);
+        _input.Update();
+    }
+}

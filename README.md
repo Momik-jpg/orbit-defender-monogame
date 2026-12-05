@@ -75,6 +75,10 @@ dotnet test tests/OrbitDefender.Tests/OrbitDefender.Tests.csproj
 - Neustart nach Game Over: `ENTER` oder `R`
 - Zurück ins Menü: `ESC`
 
+### Gamepad
+
+Mit linkem Stick oder Steuerkreuz bewegen; **A** startet, schiesst oder startet einen neuen Lauf. **Start** pausiert und setzt fort. **B** führt nach Game Over zurück ins Menü, **Back/Select** beendet das Spiel. Den Pilotennamen gibst du weiterhin über die Tastatur ein.
+
 ## Was ich gelernt habe
 - grössere C#-Projekte in klare Komponenten aufteilen
 - stabile Game-Loop mit Zustandswechseln bauen
