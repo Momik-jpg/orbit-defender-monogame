@@ -1,0 +1,36 @@
+name: Native SDL controller preview
+
+on:
+  push:
+    branches: [qa/sdl-controller]
+
+permissions:
+  contents: read
+
+jobs:
+  controller:
+    if: github.repository == 'Momik-jpg/orbit-defender-monogame'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 8
+    env:
+      LIBGL_ALWAYS_SOFTWARE: "1"
+      SDL_AUDIODRIVER: dummy
+      SDL_VIDEODRIVER: x11
+      XDG_DATA_HOME: ${{ runner.temp }}/orbit-controller-check
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: 10.0.x
+      - name: Install temporary virtual display
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends xvfb xauth libgl1 libgl1-mesa-dri
+      - name: Compile the production game and controller check
+        run: dotnet build tests/OrbitDefender.ControllerSmoke/OrbitDefender.ControllerSmoke.csproj -c Release
+      - name: Exercise the real game with a disposable SDL virtual controller
+        run: |
+          mkdir -p "$XDG_DATA_HOME"
+          timeout 35s xvfb-run --auto-servernum dotnet run --no-build --project tests/OrbitDefender.ControllerSmoke/OrbitDefender.ControllerSmoke.csproj -c Release
