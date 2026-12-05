@@ -38,15 +38,15 @@ public sealed class HighScoreService : IHighScoreService
 
     public bool TryLoad(out IReadOnlyList<HighScoreEntry> entries)
     {
-        var available = TryReadEntries(out var loaded);
+        var available = TryReadEntries(_filePath, out var loaded);
         entries = loaded;
         return available;
     }
 
-    private bool TryReadEntries(out List<HighScoreEntry> entries)
+    private bool TryReadEntries(string? filePath, out List<HighScoreEntry> entries)
     {
         entries = new List<HighScoreEntry>();
-        if (_filePath is not { } filePath)
+        if (filePath is null)
         {
             return false;
         }
@@ -95,14 +95,26 @@ public sealed class HighScoreService : IHighScoreService
 
         try
         {
-            using var writeLock = AcquireWriteLock(filePath);
-            return RecordWhileLocked(filePath, playerName, score, level);
+            var writeTarget = ResolveWriteTarget(filePath);
+            using var writeLock = AcquireWriteLock(writeTarget);
+            return RecordWhileLocked(writeTarget, playerName, score, level);
         }
         catch (Exception exception) when (exception is IOException or UnauthorizedAccessException
             or ArgumentException or NotSupportedException)
         {
             return HighScoreRecordOutcome.StorageUnavailable;
         }
+    }
+
+    private static string ResolveWriteTarget(string filePath)
+    {
+        var info = new FileInfo(Path.GetFullPath(filePath));
+        if (info.LinkTarget is null) return info.FullName;
+
+        // Read, lock and replace the target together. Moving over the alias
+        // would remove the link and use a different lock from the real file.
+        return info.ResolveLinkTarget(returnFinalTarget: true)?.FullName
+            ?? throw new IOException("Could not resolve the symbolic high-score file.");
     }
 
     private static FileStream AcquireWriteLock(string filePath)
@@ -129,7 +141,7 @@ public sealed class HighScoreService : IHighScoreService
     private HighScoreRecordOutcome RecordWhileLocked(string filePath, string playerName, int score, int level)
     {
         var normalizedName = string.IsNullOrWhiteSpace(playerName) ? GameSettings.DefaultPilotName : playerName.Trim();
-        if (!TryReadEntries(out var existing))
+        if (!TryReadEntries(filePath, out var existing))
         {
             return HighScoreRecordOutcome.StorageUnavailable;
         }

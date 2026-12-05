@@ -64,7 +64,7 @@ dotnet run --project ./10-orbit-defender-monogame.csproj
 
 Wenn die Rangliste nach dem Wechsel auf diese Version leer erscheint, suche im früheren **Startordner** des Spiels nach `AndrinPortfolio/OrbitDefender/highscores.json`. Eine ältere Version konnte bei einem noch nicht vorhandenen Profilordner dorthin speichern. Diese Version verwendet `$XDG_DATA_HOME/AndrinPortfolio/OrbitDefender/highscores.json`, normalerweise `~/.local/share/AndrinPortfolio/OrbitDefender/highscores.json`.
 
-Beende alle Spielinstanzen und sichere die alte Datei ausserhalb des Repositories. Kopiere eine geprüfte Sicherung nur ins Benutzerprofil, wenn dort noch **keine** `highscores.json` vorhanden ist. Falls beide Dateien existieren, behalte beide. Das Spiel übernimmt oder überschreibt alte Dateien nicht automatisch.
+Beende alle Spielinstanzen und sichere die alte Datei ausserhalb des Repositories. Kopiere eine geprüfte Sicherung nur ins Benutzerprofil, wenn dort noch **keine** `highscores.json` vorhanden ist. Falls beide Dateien existieren, behalte beide. Das Spiel übernimmt oder überschreibt alte Dateien nicht automatisch. Liegt die aktuelle JSON-Datei hinter einer symbolischen Verknüpfung, verwenden Speichern und Sperre ihr Ziel, ohne die Verknüpfung zu ersetzen.
 
 ## Tests
 

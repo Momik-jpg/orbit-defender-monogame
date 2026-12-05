@@ -164,5 +164,46 @@ public sealed class HighScoreSafetyTests : IDisposable
         Assert.Equal("Synthetic pilot", Assert.Single(service.Load()).PlayerName);
     }
 
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public void Record_ViaSymbolicFileAlias_PreservesLinkAndUpdatesSharedScores(bool relativeTarget)
+    {
+        if (!OperatingSystem.IsLinux()) return;
+        var original = new HighScoreService(FilePath);
+        Assert.Equal(HighScoreRecordOutcome.Recorded, original.RecordWithOutcome("First", 500, 1));
+        var alias = Path.Combine(_directory, "linked-scores.json");
+        var linkValue = relativeTarget ? Path.GetFileName(FilePath) : FilePath;
+        File.CreateSymbolicLink(alias, linkValue);
+
+        var throughAlias = new HighScoreService(alias);
+        Assert.Equal(HighScoreRecordOutcome.Recorded, throughAlias.RecordWithOutcome("Second", 1000, 2));
+
+        Assert.Equal(linkValue, new FileInfo(alias).LinkTarget);
+        Assert.Equal(new[] { 1000, 500 }, original.Load().Select(score => score.Score));
+        Assert.Equal(original.Load().Select(score => score.Score), throughAlias.Load().Select(score => score.Score));
+        Assert.False(File.Exists(alias + ".lock"));
+    }
+
+    [Fact]
+    public void Record_ViaSymbolicFileAlias_RespectsTheTargetWriteLock()
+    {
+        if (!OperatingSystem.IsLinux()) return;
+        var original = new HighScoreService(FilePath);
+        Assert.Equal(HighScoreRecordOutcome.Recorded, original.RecordWithOutcome("First", 500, 1));
+        var before = File.ReadAllBytes(FilePath);
+        var alias = Path.Combine(_directory, "linked-scores.json");
+        File.CreateSymbolicLink(alias, FilePath);
+
+        using (var held = new FileStream(FilePath + ".lock", FileMode.Open, FileAccess.ReadWrite, FileShare.None))
+        {
+            Assert.Equal(HighScoreRecordOutcome.StorageUnavailable,
+                new HighScoreService(alias).RecordWithOutcome("Second", 1000, 2));
+        }
+        Assert.Equal(before, File.ReadAllBytes(FilePath));
+        Assert.Equal(FilePath, new FileInfo(alias).LinkTarget);
+        Assert.False(File.Exists(alias + ".lock"));
+    }
+
     public void Dispose() => Directory.Delete(_directory, recursive: true);
 }
