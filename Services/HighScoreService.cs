@@ -68,6 +68,41 @@ public sealed class HighScoreService : IHighScoreService
             return HighScoreRecordOutcome.NotRanked;
         }
 
+        try
+        {
+            using var writeLock = AcquireWriteLock();
+            return RecordWhileLocked(playerName, score, level);
+        }
+        catch (Exception exception) when (exception is IOException or UnauthorizedAccessException
+            or ArgumentException or NotSupportedException)
+        {
+            return HighScoreRecordOutcome.StorageUnavailable;
+        }
+    }
+
+    private FileStream AcquireWriteLock()
+    {
+        // The JSON is replaced atomically, so the lock has a separate, stable name.
+        // Never remove the lock file: another process may already hold it.
+        var lockPath = Path.GetFullPath(_filePath) + ".lock";
+        Directory.CreateDirectory(Path.GetDirectoryName(lockPath)!);
+        for (var attempt = 0; ; attempt++)
+        {
+            try
+            {
+                return new FileStream(lockPath, FileMode.OpenOrCreate, FileAccess.ReadWrite, FileShare.None);
+            }
+            catch (IOException) when (attempt < 2)
+            {
+                // Allow a writer finishing the same frame to release the lock.
+                // Returning an error is preferable to silently losing one score.
+                Thread.Sleep(10);
+            }
+        }
+    }
+
+    private HighScoreRecordOutcome RecordWhileLocked(string playerName, int score, int level)
+    {
         var normalizedName = string.IsNullOrWhiteSpace(playerName) ? GameSettings.DefaultPilotName : playerName.Trim();
         if (!TryLoad(out var existing))
         {

@@ -18,7 +18,7 @@ Orbit Defender ist ein Arcade-Spiel in C# und MonoGame DesktopGL. Du steuerst ei
 - Kollisionen (`Player <-> Asteroid`, `Laser <-> Asteroid`)
 - Namenseingabe für personalisierte Highscores
 - persistente Top-10-Highscores als JSON
-- atomare Highscore-Speicherung; das Spiel unterscheidet fehlende Platzierung und Speicherfehler
+- atomare Highscore-Speicherung mit Schreibsperre für parallele Spielinstanzen; das Spiel unterscheidet fehlende Platzierung und Speicherfehler
 
 ## Projektaufbau (OOP)
 ```text

@@ -81,5 +81,23 @@ public sealed class HighScoreSafetyTests : IDisposable
         Assert.DoesNotContain(service.Load(), entry => entry.PlayerName == "Below top ten");
     }
 
+    [Fact]
+    public void Record_CompetingWriterCannotReplaceScoresUntilTheLockIsReleased()
+    {
+        var first = new HighScoreService(FilePath);
+        var second = new HighScoreService(FilePath);
+        Assert.True(first.Record("Original pilot", 100, 1));
+        var original = File.ReadAllBytes(FilePath);
+
+        using (var lockFile = new FileStream(FilePath + ".lock", FileMode.OpenOrCreate, FileAccess.ReadWrite, FileShare.None))
+        {
+            Assert.Equal(HighScoreRecordOutcome.StorageUnavailable, second.RecordWithOutcome("Second pilot", 200, 2));
+            Assert.Equal(original, File.ReadAllBytes(FilePath));
+        }
+
+        Assert.Equal(HighScoreRecordOutcome.Recorded, second.RecordWithOutcome("Second pilot", 200, 2));
+        Assert.Equal(new[] { "Second pilot", "Original pilot" }, first.Load().Select(entry => entry.PlayerName));
+    }
+
     public void Dispose() => Directory.Delete(_directory, recursive: true);
 }
