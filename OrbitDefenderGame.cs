@@ -83,7 +83,11 @@ public sealed class OrbitDefenderGame : Game
 
     private const int MaxPilotNameLength = 12;
 
-    public OrbitDefenderGame()
+    public OrbitDefenderGame() : this(new HighScoreService())
+    {
+    }
+
+    internal OrbitDefenderGame(IHighScoreService highScoreService)
     {
         _graphics = new GraphicsDeviceManager(this);
         _graphics.PreferredBackBufferWidth = GameSettings.WindowWidth;
@@ -98,7 +102,7 @@ public sealed class OrbitDefenderGame : Game
         _inputService = new InputService();
         _spawnService = new SpawnService();
         _collisionService = new CollisionService();
-        _highScoreService = new HighScoreService();
+        _highScoreService = highScoreService;
     }
 
     protected override void Initialize()
@@ -191,13 +195,13 @@ public sealed class OrbitDefenderGame : Game
         base.Draw(gameTime);
     }
 
-    internal void SaveScenePreview(Stream output)
+    internal void SaveScenePreview(Stream output, int? width = null, int? height = null)
     {
         // A virtual window may still have its initial drawable size when the
         // back buffer has already been resized. Use a full-size render target.
         var viewport = GraphicsDevice.Viewport;
         using var target = new RenderTarget2D(
-            GraphicsDevice, viewport.Width, viewport.Height, false,
+            GraphicsDevice, width ?? viewport.Width, height ?? viewport.Height, false,
             SurfaceFormat.Color, DepthFormat.None, 0, RenderTargetUsage.PreserveContents);
         GraphicsDevice.SetRenderTarget(target);
         try
@@ -239,9 +243,23 @@ public sealed class OrbitDefenderGame : Game
             DrawHud(playBounds);
         }
 
-        DrawOverlay(playBounds);
+        if (_mode is GameMode.Paused or GameMode.GameOver)
+        {
+            DrawRect(playBounds, new Color(4, 5, 8) * (_mode == GameMode.Paused ? 0.55f : 0.6f));
+        }
 
         _spriteBatch.End();
+
+        if (_mode != GameMode.Playing)
+        {
+            // Gameplay keeps using the actual viewport. Only the overlay uses a
+            // fitted design canvas, so the last score row survives a small window.
+            _spriteBatch.Begin(
+                samplerState: SamplerState.PointClamp,
+                transformMatrix: OverlayLayout.FitToViewport(playBounds.Width, playBounds.Height));
+            DrawOverlay(new Rectangle(0, 0, GameSettings.WindowWidth, GameSettings.WindowHeight));
+            _spriteBatch.End();
+        }
     }
 
     private void StartMenuState()
@@ -576,23 +594,20 @@ public sealed class OrbitDefenderGame : Game
         {
             case GameMode.Menu:
                 DrawCenteredText("ORBIT DEFENDER", playBounds.Center.X, playBounds.Top + 120, 4, new Color(156, 226, 255));
-                DrawCenteredText("FLAGSHIP C SHARP GAME MONOGAME", playBounds.Center.X, playBounds.Top + 182, 2, Color.White);
+                DrawCenteredText("ARCADE IM WELTRAUM", playBounds.Center.X, playBounds.Top + 182, 2, Color.White);
                 DrawCenteredText("ENTER START", playBounds.Center.X, playBounds.Top + 228, 2, new Color(170, 255, 220));
                 DrawCenteredText("WASD ODER PFEILE  SPACE SCHIESSEN  P PAUSE", playBounds.Center.X, playBounds.Top + 264, 1, new Color(200, 211, 224));
-                DrawCenteredText(_statusMessage, playBounds.Center.X, playBounds.Top + 286, 1, new Color(140, 195, 255));
                 DrawCenteredText($"PILOT NAME {_pilotName}", playBounds.Center.X, playBounds.Top + 312, 2, new Color(255, 241, 194));
                 DrawCenteredText("NAME TIPPEN  BACKSPACE LOESCHT", playBounds.Center.X, playBounds.Top + 346, 1, new Color(194, 207, 222));
 
-                DrawCenteredText("TOP 5 HIGHSCORES", playBounds.Center.X, playBounds.Top + 380, 2, new Color(255, 223, 165));
+                DrawCenteredText($"TOP {GameSettings.MaxHighScores} HIGHSCORES", playBounds.Center.X, playBounds.Top + 380, 2, new Color(255, 223, 165));
                 DrawHighScoreList(playBounds.Center.X, playBounds.Top + 420);
                 break;
             case GameMode.Paused:
-                DrawRect(playBounds, new Color(4, 5, 8) * 0.55f);
                 DrawCenteredText("PAUSE", playBounds.Center.X, playBounds.Center.Y - 25, 4, Color.White);
                 DrawCenteredText("ENTER ODER P FORTSETZEN", playBounds.Center.X, playBounds.Center.Y + 36, 2, new Color(170, 255, 220));
                 break;
             case GameMode.GameOver:
-                DrawRect(playBounds, new Color(4, 5, 8) * 0.6f);
                 DrawCenteredText("RUN BEENDET", playBounds.Center.X, playBounds.Center.Y - 96, 3, new Color(255, 191, 191));
                 DrawCenteredText($"SCORE {_session.Score}  LEVEL {_session.Level}", playBounds.Center.X, playBounds.Center.Y - 48, 2, Color.White);
                 DrawCenteredText(_statusMessage, playBounds.Center.X, playBounds.Center.Y - 14, 1, new Color(164, 214, 255));

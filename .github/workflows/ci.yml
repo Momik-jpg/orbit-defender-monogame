@@ -43,11 +43,11 @@ jobs:
           XDG_DATA_HOME: ${{ runner.temp }}/orbit-defender-smoke
         run: |
           mkdir -p "$XDG_DATA_HOME"
-          timeout 45s xvfb-run --auto-servernum dotnet run --no-build --project tests/OrbitDefender.Smoke/OrbitDefender.Smoke.csproj -c Release -- "$XDG_DATA_HOME/menu.png"
+          timeout 45s xvfb-run --auto-servernum dotnet run --no-build --project tests/OrbitDefender.Smoke/OrbitDefender.Smoke.csproj -c Release -- "$XDG_DATA_HOME/menu.png" "$XDG_DATA_HOME/menu-small.png"
       - name: Upload rendered menu preview
         uses: actions/upload-artifact@v4
         with:
           name: orbit-defender-menu
-          path: ${{ runner.temp }}/orbit-defender-smoke/menu.png
+          path: ${{ runner.temp }}/orbit-defender-smoke/menu*.png
           if-no-files-found: error
           retention-days: 14
