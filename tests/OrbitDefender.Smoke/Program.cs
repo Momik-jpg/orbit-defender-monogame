@@ -60,9 +60,19 @@ if (args.Length == 3)
         throw new InvalidOperationException("Synthetic input did not start a game.");
     }
 
+    // Wait for actual game entities instead of showing the empty opening frame.
+    for (var frame = 0; frame < 360 && game.FullyVisibleAsteroidCount < 2; frame++)
+    {
+        game.RunOneFrame();
+    }
+    if (game.CurrentMode != GameMode.Playing || game.FullyVisibleAsteroidCount < 2)
+    {
+        throw new InvalidOperationException("Gameplay preview did not contain two visible asteroids.");
+    }
+
     using var output = File.Create(args[2]);
     game.SaveScenePreview(output, width: 640, height: 480);
-    Console.WriteLine("Wrote rendered gameplay at 640x480 with the same logical playfield.");
+    Console.WriteLine($"Wrote rendered gameplay at 640x480 with {game.FullyVisibleAsteroidCount} fully visible asteroids.");
 }
 
 sealed class PreviewInput : IInputService

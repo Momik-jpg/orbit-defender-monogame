@@ -540,6 +540,19 @@ public sealed class OrbitDefenderGame : Game
 
     internal GameMode CurrentMode => _mode;
 
+    internal int FullyVisibleAsteroidCount
+    {
+        get
+        {
+            var bounds = GetPlayBounds();
+            return _asteroids.Count(asteroid =>
+                asteroid.Position.X - asteroid.Size >= bounds.Left &&
+                asteroid.Position.X + asteroid.Size <= bounds.Right &&
+                asteroid.Position.Y - asteroid.Size >= bounds.Top &&
+                asteroid.Position.Y + asteroid.Size <= bounds.Bottom);
+        }
+    }
+
     internal string? HighScoreEmptyMessage => _highScores.Count != 0
         ? null
         : _highScoresAvailable ? "NOCH KEINE EINTRAEGE" : "HIGHSCORES NICHT LESBAR";
