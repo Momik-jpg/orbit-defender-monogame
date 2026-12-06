@@ -219,7 +219,8 @@ public sealed class ControllerInputTests
         var mixed = ControlPrompts.For(_input.HasGamepad);
         Assert.Contains("ODER A START", mixed.Start);
         Assert.Contains("START PAUSE", mixed.Play);
-        Assert.Contains("START FORTSETZEN", mixed.Resume);
+        Assert.Contains("STEUERKREUZ", mixed.Play);
+        Assert.Contains("A ODER START FORTSETZEN", mixed.Resume);
         Assert.Contains("ODER B MENUE", mixed.GameOver);
 
         _pad = default;
