@@ -146,7 +146,7 @@ public sealed class OrbitDefenderGame : Game
 
     protected override void Update(GameTime gameTime)
     {
-        _inputService.Update();
+        _inputService.Update(_mode);
         var keyboardState = Keyboard.GetState();
 
         if (!_focusPolicy.AllowsUpdate(IsActive))

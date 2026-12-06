@@ -15,5 +15,5 @@ public interface IInputService
     bool ShouldQuit(GameMode mode) => false;
     bool ShouldPauseForControllerLoss(GameMode mode) => false;
 
-    void Update();
+    void Update(GameMode mode);
 }

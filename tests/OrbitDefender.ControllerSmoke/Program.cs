@@ -1,6 +1,7 @@
 using System.Runtime.InteropServices;
 using Microsoft.Xna.Framework;
 using Microsoft.Xna.Framework.Graphics;
+using Microsoft.Xna.Framework.Input;
 using OrbitDefender;
 using OrbitDefender.Core;
 using OrbitDefender.Models;
@@ -9,14 +10,20 @@ using OrbitDefender.Services;
 var sdlPath = Path.Combine(AppContext.BaseDirectory, "runtimes/linux-x64/native/libSDL2-2.0.so.0");
 NativeLibrary.SetDllImportResolver(typeof(Sdl).Assembly, (name, _, _) =>
     name == "probe-sdl" ? NativeLibrary.Load(sdlPath) : IntPtr.Zero);
-var input = new InputService();
+var keyboard = new KeyboardFixture();
+var input = new InputService(() => keyboard.State, () => GamePad.GetState(PlayerIndex.One, GamePadDeadZone.None));
 using var game = new OrbitDefenderGame(new NoScores(), input);
-var scenario = new ControllerScenario(game, input);
+var scenario = new ControllerScenario(game, input, keyboard);
 game.Components.Add(scenario);
 game.Run();
 if (!scenario.Completed) throw new InvalidOperationException("The game exited before the controller check completed.");
 
-sealed class ControllerScenario(OrbitDefenderGame game, InputService input) : GameComponent(game)
+sealed class KeyboardFixture
+{
+    public KeyboardState State { get; set; }
+}
+
+sealed class ControllerScenario(OrbitDefenderGame game, InputService input, KeyboardFixture keyboard) : GameComponent(game)
 {
     private const int GameControllerType = 1;
     private const int ButtonA = 0;
@@ -100,12 +107,14 @@ sealed class ControllerScenario(OrbitDefenderGame game, InputService input) : Ga
                 break;
             case 2 when input.MovementDirection.X is >= 0.45f and <= 0.55f:
                 Console.WriteLine("A starts the real game and half-stick reaches its production InputService.");
+                keyboard.State = new KeyboardState(Keys.R); // Restart has no action during an active run.
                 Detach();
                 _phase++;
                 break;
             case 3 when !input.HasGamepad && game.CurrentMode == GameMode.Paused:
                 VerifySmallText("controller-disconnected", 184, Color.White);
-                Console.WriteLine("Disconnecting the active virtual SDL pad pauses the real game.");
+                Console.WriteLine("Disconnecting the active virtual SDL pad pauses the real game even with R held.");
+                keyboard.State = default;
                 Attach();
                 if (Sdl.SetButton(_handle, ButtonA, 1) < 0) Fail("Could not hold A on reconnect");
                 Sdl.JoystickUpdate();

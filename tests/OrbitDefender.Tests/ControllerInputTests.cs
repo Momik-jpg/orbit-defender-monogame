@@ -144,7 +144,7 @@ public sealed class ControllerInputTests
 
         _keyboard = default;
         _pad = default;
-        _input.Update();
+        _input.Update(GameMode.Playing);
         Assert.Equal(Vector2.Zero, _input.MovementDirection);
         SamplePad(Buttons.A);
         Assert.False(_input.IsStartPressed);
@@ -176,7 +176,7 @@ public sealed class ControllerInputTests
     public void ReconnectingWithBackHeldDoesNotQuitTheGame()
     {
         _pad = default;
-        _input.Update();
+        _input.Update(GameMode.Playing);
         SamplePad(Buttons.Back);
         Assert.False(_input.ShouldQuit(GameMode.Menu));
         SamplePad(Buttons.None);
@@ -196,7 +196,7 @@ public sealed class ControllerInputTests
         Assert.False(_input.ShouldPauseForControllerLoss(GameMode.Paused));
         Assert.False(_input.ShouldPauseForControllerLoss(GameMode.GameOver));
 
-        _input.Update();
+        _input.Update(GameMode.Playing);
         Assert.False(_input.ShouldPauseForControllerLoss(GameMode.Playing));
         SamplePad(Buttons.Start); // Reconnecting while held must not resume.
         Assert.False(_input.IsPausePressed);
@@ -223,7 +223,7 @@ public sealed class ControllerInputTests
         _keyboard = new KeyboardState(Keys.Left);
         if (!keyboardAfterUnplug)
         {
-            _input.Update();
+            _input.Update(GameMode.Playing);
             _keyboard = default;
         }
 
@@ -235,10 +235,81 @@ public sealed class ControllerInputTests
         }
     }
 
+    [Fact]
+    public void ControllerLossPausesAfterOpposingDpadInputsCancelMovement()
+    {
+        SamplePad(Buttons.DPadLeft | Buttons.DPadRight);
+        Assert.Equal(Vector2.Zero, _input.MovementDirection);
+        DisconnectPad();
+
+        Assert.True(_input.ShouldPauseForControllerLoss(GameMode.Playing));
+        _input.Update(GameMode.Playing);
+        Assert.False(_input.ShouldPauseForControllerLoss(GameMode.Playing));
+    }
+
+    [Theory]
+    [InlineData(Keys.Enter)]
+    [InlineData(Keys.R)]
+    public void MenuOnlyKeysCannotPreventAnActiveControllerDisconnectPause(Keys key)
+    {
+        SamplePad(Buttons.DPadRight);
+        _keyboard = new KeyboardState(key);
+        DisconnectPad();
+
+        Assert.True(_input.ShouldPauseForControllerLoss(GameMode.Playing));
+    }
+
+    [Fact]
+    public void AnUnusedControllerButtonDoesNotStealKeyboardPlay()
+    {
+        _keyboard = new KeyboardState(Keys.Right);
+        _input.Update(GameMode.Playing);
+        _keyboard = default;
+        SamplePad(Buttons.B);
+        DisconnectPad();
+
+        Assert.False(_input.ShouldPauseForControllerLoss(GameMode.Playing));
+    }
+
+    [Fact]
+    public void HeldKeyboardFireDoesNotBlockARecentControllerTakeover()
+    {
+        _keyboard = new KeyboardState(Keys.Space);
+        _input.Update(GameMode.Playing);
+        Assert.True(_input.IsShootPressed);
+
+        SamplePad(Buttons.DPadRight);
+        Assert.False(_input.IsShootPressed);
+        DisconnectPad();
+
+        Assert.True(_input.ShouldPauseForControllerLoss(GameMode.Playing));
+    }
+
+    [Fact]
+    public void StartingWithTheControllerOwnsTheRunBeforeTheFirstMovement()
+    {
+        SamplePad(Buttons.A, mode: GameMode.Menu);
+        Assert.True(_input.IsStartPressed);
+        DisconnectPad();
+
+        Assert.True(_input.ShouldPauseForControllerLoss(GameMode.Playing));
+    }
+
+    [Fact]
+    public void ExplicitKeyboardPauseTakesPrecedenceOverDisconnect()
+    {
+        SamplePad(Buttons.DPadRight);
+        _keyboard = new KeyboardState(Keys.P);
+        DisconnectPad();
+
+        Assert.True(_input.IsPausePressed);
+        Assert.False(_input.ShouldPauseForControllerLoss(GameMode.Playing));
+    }
+
     private void DisconnectPad()
     {
         _pad = default;
-        _input.Update();
+        _input.Update(GameMode.Playing);
     }
 
     [Fact]
@@ -253,7 +324,7 @@ public sealed class ControllerInputTests
         Assert.Contains("ODER B MENUE", mixed.GameOver);
 
         _pad = default;
-        _input.Update();
+        _input.Update(GameMode.Playing);
         Assert.False(_input.HasGamepad);
         var keyboard = ControlPrompts.For(_input.HasGamepad);
         Assert.Equal("ENTER START", keyboard.Start);
@@ -261,9 +332,9 @@ public sealed class ControllerInputTests
         Assert.Equal("ENTER NEUSTART  ESC MENUE", keyboard.GameOver);
     }
 
-    private void SamplePad(Buttons buttons, Vector2 left = default)
+    private void SamplePad(Buttons buttons, Vector2 left = default, GameMode mode = GameMode.Playing)
     {
         _pad = new GamePadState(left, Vector2.Zero, 0f, 0f, buttons);
-        _input.Update();
+        _input.Update(mode);
     }
 }

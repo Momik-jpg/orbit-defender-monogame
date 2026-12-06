@@ -11,11 +11,8 @@ public sealed class InputService : IInputService
     private GamePadState _currentGamePad;
     private GamePadState _previousGamePad;
     private const float StickDeadZone = 0.2f;
-    private static readonly Keys[] KeyboardControls =
-    [
-        Keys.A, Keys.D, Keys.W, Keys.S, Keys.Left, Keys.Right, Keys.Up, Keys.Down,
-        Keys.Space, Keys.Enter, Keys.P, Keys.Escape, Keys.R
-    ];
+    private static readonly Keys[] MovementKeys =
+        [Keys.A, Keys.D, Keys.W, Keys.S, Keys.Left, Keys.Right, Keys.Up, Keys.Down];
     private bool _lastInputWasController;
     private bool _activeControllerLost;
 
@@ -47,7 +44,7 @@ public sealed class InputService : IInputService
                 return new Vector2(DigitalAxis(left, right), DigitalAxis(up, down));
             }
 
-            return ReadControllerMovement();
+            return ReadControllerMovement(out _);
         }
     }
 
@@ -63,35 +60,60 @@ public sealed class InputService : IInputService
 
     public bool ShouldPauseForControllerLoss(GameMode mode) => mode == GameMode.Playing && _activeControllerLost;
 
-    public void Update()
+    public void Update(GameMode mode)
     {
         _previousKeyboard = _currentKeyboard;
         _currentKeyboard = _readKeyboard();
         _previousGamePad = _currentGamePad;
         _currentGamePad = _readGamePad();
 
-        var keyboardInUse = IsKeyDown(KeyboardControls);
+        // Only an input the current mode can act on may take over the run.
+        // Movement is held; keyboard actions such as firing use a press edge.
+        var keyboardInUse = mode switch
+        {
+            GameMode.Menu => IsKeyPressed(Keys.Enter),
+            GameMode.Playing => IsKeyDown(MovementKeys) || IsKeyPressed(Keys.Space, Keys.P, Keys.Escape),
+            GameMode.Paused => IsKeyPressed(Keys.P, Keys.Escape, Keys.Enter),
+            GameMode.GameOver => IsKeyPressed(Keys.Enter, Keys.R, Keys.Escape),
+            _ => false
+        };
         _activeControllerLost = _previousGamePad.IsConnected && !_currentGamePad.IsConnected
             && _lastInputWasController && !keyboardInUse;
         if (keyboardInUse || !_currentGamePad.IsConnected)
         {
             _lastInputWasController = false;
         }
-        else if (ReadControllerMovement() != Vector2.Zero || IsGamePadPressed(Buttons.A)
-            || IsGamePadPressed(Buttons.Start) || IsGamePadPressed(Buttons.B))
+        else if (HasControllerInput(mode))
         {
             _lastInputWasController = true;
         }
     }
 
-    private Vector2 ReadControllerMovement()
+    private bool HasControllerInput(GameMode mode)
+    {
+        if (IsGamePadPressed(Buttons.A) || IsGamePadPressed(Buttons.Start))
+        {
+            return true;
+        }
+
+        if (mode == GameMode.Playing)
+        {
+            var movement = ReadControllerMovement(out var digitalHeld);
+            return digitalHeld || movement != Vector2.Zero;
+        }
+
+        return mode == GameMode.GameOver && IsGamePadPressed(Buttons.B);
+    }
+
+    private Vector2 ReadControllerMovement(out bool digitalHeld)
     {
         // Neutral from opposing directions is not the same as no input.
         var left = _currentGamePad.IsButtonDown(Buttons.DPadLeft);
         var right = _currentGamePad.IsButtonDown(Buttons.DPadRight);
         var up = _currentGamePad.IsButtonDown(Buttons.DPadUp);
         var down = _currentGamePad.IsButtonDown(Buttons.DPadDown);
-        if (left || right || up || down)
+        digitalHeld = left || right || up || down;
+        if (digitalHeld)
         {
             return new Vector2(DigitalAxis(left, right), DigitalAxis(up, down));
         }
