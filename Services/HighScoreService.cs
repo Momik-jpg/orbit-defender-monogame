@@ -1,4 +1,5 @@
 using System.Text.Json;
+using System.Text.Json.Serialization;
 using OrbitDefender.Core;
 using OrbitDefender.Models;
 
@@ -8,7 +9,11 @@ public sealed class HighScoreService : IHighScoreService
 {
     private readonly JsonSerializerOptions _jsonOptions = new()
     {
-        WriteIndented = true
+        WriteIndented = true,
+        // Do not silently reinterpret future or conflicting fields and then
+        // overwrite the only copy of a high-score file.
+        AllowDuplicateProperties = false,
+        UnmappedMemberHandling = JsonUnmappedMemberHandling.Disallow
     };
 
     private readonly string? _filePath;
