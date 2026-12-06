@@ -1,5 +1,6 @@
 using Microsoft.Xna.Framework;
 using OrbitDefender.Core;
+using OrbitDefender.Models;
 using Xunit;
 
 namespace OrbitDefender.Tests;
@@ -26,5 +27,26 @@ public sealed class OverlayLayoutTests
         Assert.InRange(center.X, width * 0.5f - 1f, width * 0.5f + 0.01f);
         Assert.InRange(center.Y, height * 0.5f - 1f, height * 0.5f + 0.01f);
         Assert.Equal(matrix.M11, matrix.M22);
+    }
+
+    [Fact]
+    public void LongLegacyPilotNamesDoNotPushTheScoreOrLevelOffTheRow()
+    {
+        var entry = new HighScoreEntry
+        {
+            PlayerName = new string('A', 20) + "🧪" + new string('B', 600),
+            Score = 321,
+            Level = 8
+        };
+
+        Assert.Equal($"2. {new string('A', 20)}...  321 P  L8", OverlayLayout.HighScoreLine(2, entry));
+        Assert.Contains("🧪", entry.PlayerName);
+    }
+
+    [Fact]
+    public void CompactPilotNamesKeepTheSameScoreRow()
+    {
+        var entry = new HighScoreEntry { PlayerName = "Pilot 1", Score = 180, Level = 3 };
+        Assert.Equal("1. PILOT 1  180 P  L3", OverlayLayout.HighScoreLine(1, entry));
     }
 }

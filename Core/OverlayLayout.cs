@@ -1,9 +1,25 @@
 using Microsoft.Xna.Framework;
+using OrbitDefender.Models;
 
 namespace OrbitDefender.Core;
 
 public static class OverlayLayout
 {
+    private const int HighScoreNameColumns = 24;
+
+    internal static string HighScoreLine(int rank, HighScoreEntry entry)
+    {
+        string name = entry.PlayerName;
+        if (name.Length > HighScoreNameColumns)
+        {
+            const string suffix = "...";
+            int end = HighScoreNameColumns - suffix.Length;
+            if (char.IsHighSurrogate(name[end - 1]) && char.IsLowSurrogate(name[end])) end--;
+            name = name[..end] + suffix;
+        }
+        return $"{rank}. {name.ToUpperInvariant()}  {entry.Score} P  L{entry.Level}";
+    }
+
     public static Matrix FitToViewport(int width, int height)
     {
         float scale = MathF.Min(1f, MathF.Min(
