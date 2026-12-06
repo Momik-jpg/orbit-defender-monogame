@@ -58,6 +58,26 @@ public sealed class OverlayLayoutTests
     }
 
     [Fact]
+    public void DecomposedPilotNameUsesTheSameGlyphsWithoutChangingStoredText()
+    {
+        const string decomposed = "JO\u0308RG MU\u0308LLER";
+        var entry = new HighScoreEntry { PlayerName = decomposed, Score = 180, Level = 3 };
+
+        Assert.Equal("1. JÖRG MÜLLER  180 P  L3", OverlayLayout.HighScoreLine(1, entry));
+        Assert.Equal(decomposed, entry.PlayerName);
+    }
+
+    [Fact]
+    public void TheColumnLimitUsesComposedDisplayCharactersBeforeTruncating()
+    {
+        string leading = new string('A', 23);
+        var entry = new HighScoreEntry { PlayerName = leading + "a\u0308", Score = 97, Level = 5 };
+
+        Assert.Equal($"1. {leading}Ä  97 P  L5", OverlayLayout.HighScoreLine(1, entry));
+        Assert.Equal(25, entry.PlayerName.Length);
+    }
+
+    [Fact]
     public void CompactPilotNamesKeepTheSameScoreRow()
     {
         var entry = new HighScoreEntry { PlayerName = "Pilot 1", Score = 180, Level = 3 };

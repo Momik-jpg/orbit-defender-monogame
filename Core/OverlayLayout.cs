@@ -10,6 +10,15 @@ public static class OverlayLayout
     internal static string HighScoreLine(int rank, HighScoreEntry entry)
     {
         string name = entry.PlayerName;
+        try
+        {
+            // Compose supported accented glyphs before applying the display column limit.
+            name = name.Normalize();
+        }
+        catch (ArgumentException)
+        {
+            // An invalid in-memory name still uses the font's existing fallback glyphs.
+        }
         if (name.Length > HighScoreNameColumns)
         {
             const string suffix = "...";

@@ -106,7 +106,7 @@ sealed class PreviewHighScores(bool unreadable) : IHighScoreService
             {
                 PlayerName = rank switch
                 {
-                    2 => "JÖRG MÜLLER",
+                    2 => "JO\u0308RG MU\u0308LLER", // Decomposed fixture; the overlay must draw Ö/Ü glyphs.
                     3 => "ÄGIDIUS GROẞ",
                     _ => $"PILOT {rank:00}"
                 },
