@@ -32,6 +32,35 @@ public sealed class ControllerInputTests
         Assert.Equal(Vector2.Zero, _input.MovementDirection);
     }
 
+    [Fact]
+    public void OppositeKeyboardDirectionsDoNotHandMovementToTheController()
+    {
+        _keyboard = new KeyboardState(Keys.A, Keys.Right);
+        SamplePad(Buttons.None, Vector2.UnitY);
+        Assert.Equal(Vector2.Zero, MoveShip());
+
+        _keyboard = new KeyboardState(Keys.Right);
+        SamplePad(Buttons.None, Vector2.UnitY);
+        Assert.Equal(Vector2.UnitX, MoveShip());
+
+        _keyboard = default;
+        SamplePad(Buttons.None, Vector2.UnitY);
+        Assert.Equal(-Vector2.UnitY, MoveShip());
+    }
+
+    [Fact]
+    public void OppositeDpadDirectionsDoNotHandMovementToTheStick()
+    {
+        SamplePad(Buttons.DPadUp | Buttons.DPadDown, -Vector2.UnitX);
+        Assert.Equal(Vector2.Zero, MoveShip());
+
+        SamplePad(Buttons.DPadUp, -Vector2.UnitX);
+        Assert.Equal(-Vector2.UnitY, MoveShip());
+
+        SamplePad(Buttons.None, -Vector2.UnitX);
+        Assert.Equal(-Vector2.UnitX, MoveShip());
+    }
+
     [Theory]
     [InlineData(0.0f, 0.0f, 0.0f, 0.0f)]
     [InlineData(0.08f, 0.09f, 0.0f, 0.0f)]
