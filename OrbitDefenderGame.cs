@@ -77,9 +77,11 @@ public sealed class OrbitDefenderGame : Game
     private GameSession _session = new();
     private PlayerShip _player = null!;
     private GameMode _mode = GameMode.Menu;
+    private readonly GameFocusPolicy _focusPolicy = new();
     private double _spawnTimerSeconds;
     private bool _scoreRecorded;
-    private string _statusMessage = "DRUECKE ENTER START";
+    private const string ControllerDisconnectedMessage = "CONTROLLER GETRENNT";
+    private string _statusMessage = "BEREIT FUER EINEN RUN";
     private string _pilotName = GameSettings.DefaultPilotName;
     private KeyboardState _previousKeyboardState;
 
@@ -131,12 +133,26 @@ public sealed class OrbitDefenderGame : Game
         RefreshHighScores();
     }
 
+    protected override void OnDeactivated(object sender, EventArgs args)
+    {
+        _mode = _focusPolicy.Deactivate(_mode);
+        base.OnDeactivated(sender, args);
+    }
+
     protected override void Update(GameTime gameTime)
     {
         _inputService.Update();
         var keyboardState = Keyboard.GetState();
 
-        if (GamePad.GetState(PlayerIndex.One).Buttons.Back == ButtonState.Pressed)
+        if (!_focusPolicy.AllowsUpdate(IsActive))
+        {
+            // Track the key state, but do not allow a held key to resume the game.
+            _previousKeyboardState = keyboardState;
+            base.Update(gameTime);
+            return;
+        }
+
+        if (_inputService.ShouldQuit(_mode))
         {
             Exit();
             return;
@@ -146,11 +162,11 @@ public sealed class OrbitDefenderGame : Game
         var playBounds = GetPlayBounds();
 
         UpdateStars(deltaSeconds, playBounds);
+        _pilotName = EditPilotName(_pilotName, _mode, keyboardState, _previousKeyboardState);
 
         switch (_mode)
         {
             case GameMode.Menu:
-                HandlePilotNameInput(keyboardState);
                 if (_inputService.IsStartPressed)
                 {
                     StartNewRun(playBounds);
@@ -158,10 +174,11 @@ public sealed class OrbitDefenderGame : Game
 
                 break;
             case GameMode.Playing:
-                if (_inputService.IsPausePressed)
+                var controllerLost = _inputService.ShouldPauseForControllerLoss(_mode);
+                if (controllerLost || _inputService.IsPausePressed)
                 {
                     _mode = GameMode.Paused;
-                    _statusMessage = "PAUSE ENTER ODER P FORTSETZEN";
+                    _statusMessage = controllerLost ? ControllerDisconnectedMessage : "RUN PAUSIERT";
                     break;
                 }
 
@@ -176,7 +193,6 @@ public sealed class OrbitDefenderGame : Game
 
                 break;
             case GameMode.GameOver:
-                HandlePilotNameInput(keyboardState);
                 if (_inputService.IsRestartPressed)
                 {
                     StartNewRun(playBounds);
@@ -301,7 +317,7 @@ public sealed class OrbitDefenderGame : Game
         _player = new PlayerShip(new Vector2(bounds.Center.X, bounds.Bottom - 90f));
 
         _mode = GameMode.Menu;
-        _statusMessage = "DRUECKE ENTER NEUER RUN";
+        _statusMessage = "BEREIT FUER EINEN NEUEN RUN";
         RefreshHighScores();
     }
 
@@ -437,20 +453,26 @@ public sealed class OrbitDefenderGame : Game
         };
     }
 
-    private void HandlePilotNameInput(KeyboardState keyboardState)
+    internal static string EditPilotName(
+        string pilotName, GameMode mode, KeyboardState keyboardState, KeyboardState previousKeyboardState)
     {
+        if (mode != GameMode.Menu)
+        {
+            return pilotName;
+        }
+
         foreach (var key in keyboardState.GetPressedKeys())
         {
-            if (_previousKeyboardState.IsKeyDown(key))
+            if (previousKeyboardState.IsKeyDown(key))
             {
                 continue;
             }
 
             if (key == Keys.Back)
             {
-                if (_pilotName.Length > 0)
+                if (pilotName.Length > 0)
                 {
-                    _pilotName = _pilotName[..^1];
+                    pilotName = pilotName[..^1];
                 }
 
                 continue;
@@ -461,18 +483,20 @@ public sealed class OrbitDefenderGame : Game
                 continue;
             }
 
-            if (_pilotName.Length >= MaxPilotNameLength)
+            if (pilotName.Length >= MaxPilotNameLength)
             {
                 continue;
             }
 
-            if (value == ' ' && (_pilotName.Length == 0 || _pilotName[^1] == ' '))
+            if (value == ' ' && (pilotName.Length == 0 || pilotName[^1] == ' '))
             {
                 continue;
             }
 
-            _pilotName += value;
+            pilotName += value;
         }
+
+        return pilotName;
     }
 
     private static bool TryMapKeyToCharacter(Keys key, out char character)
@@ -698,13 +722,14 @@ public sealed class OrbitDefenderGame : Game
 
     private void DrawOverlay(Rectangle playBounds)
     {
+        var controls = ControlPrompts.For(_inputService.HasGamepad);
         switch (_mode)
         {
             case GameMode.Menu:
                 DrawCenteredText("ORBIT DEFENDER", playBounds.Center.X, playBounds.Top + 120, 4, new Color(156, 226, 255));
                 DrawCenteredText("ARCADE IM WELTRAUM", playBounds.Center.X, playBounds.Top + 182, 2, Color.White);
-                DrawCenteredText("ENTER START", playBounds.Center.X, playBounds.Top + 228, 2, new Color(170, 255, 220));
-                DrawCenteredText("WASD ODER PFEILE  SPACE SCHIESSEN  P PAUSE", playBounds.Center.X, playBounds.Top + 264, 2, new Color(200, 211, 224));
+                DrawCenteredText(controls.Start, playBounds.Center.X, playBounds.Top + 228, 2, new Color(170, 255, 220));
+                DrawCenteredText(controls.Play, playBounds.Center.X, playBounds.Top + 264, 2, new Color(200, 211, 224));
                 DrawCenteredText($"PILOT NAME {_pilotName}", playBounds.Center.X, playBounds.Top + 312, 2, new Color(255, 241, 194));
                 DrawCenteredText("NAME TIPPEN  BACKSPACE LOESCHT", playBounds.Center.X, playBounds.Top + 346, 2, new Color(194, 207, 222));
 
@@ -713,13 +738,17 @@ public sealed class OrbitDefenderGame : Game
                 break;
             case GameMode.Paused:
                 DrawCenteredText("PAUSE", playBounds.Center.X, playBounds.Center.Y - 25, 4, Color.White);
-                DrawCenteredText("ENTER ODER P FORTSETZEN", playBounds.Center.X, playBounds.Center.Y + 36, 2, new Color(170, 255, 220));
+                if (_statusMessage == ControllerDisconnectedMessage)
+                {
+                    DrawCenteredText(_statusMessage, playBounds.Center.X, playBounds.Center.Y + 8, 1, Color.White);
+                }
+                DrawCenteredText(controls.Resume, playBounds.Center.X, playBounds.Center.Y + 36, 2, new Color(170, 255, 220));
                 break;
             case GameMode.GameOver:
                 DrawCenteredText("RUN BEENDET", playBounds.Center.X, playBounds.Center.Y - 96, 3, new Color(255, 191, 191));
                 DrawCenteredText($"SCORE {_session.Score}  LEVEL {_session.Level}", playBounds.Center.X, playBounds.Center.Y - 48, 2, Color.White);
                 DrawCenteredText(_statusMessage, playBounds.Center.X, playBounds.Center.Y - 14, 2, new Color(164, 214, 255));
-                DrawCenteredText("ENTER NEUSTART  ESC MENUE", playBounds.Center.X, playBounds.Center.Y + 24, 2, new Color(170, 255, 220));
+                DrawCenteredText(controls.GameOver, playBounds.Center.X, playBounds.Center.Y + 24, 2, new Color(170, 255, 220));
                 DrawHighScoreList(playBounds.Center.X, playBounds.Center.Y + 92);
                 break;
         }

@@ -83,8 +83,14 @@ Die Tests brauchen kein Spielfenster. Sie prüfen reproduzierbare Asteroiden, Sp
 - Schiessen: `SPACE`
 - Pause: `P`
 - Fortsetzen: `P` oder `ENTER`
+- Beim Wechsel zu einem anderen Fenster pausiert das Spiel. Zurück im Spielfenster mit `P` oder `ENTER` fortsetzen.
 - Neustart nach Game Over: `ENTER` oder `R`
+- Pilotennamen ändern: im Startmenü tippen, mit `BACKSPACE` löschen
 - Zurück ins Menü: `ESC`
+
+### Gamepad
+
+Mit linkem Stick oder Steuerkreuz bewegen. Ein kleiner Stick-Ausschlag bewegt das Schiff langsamer; **A** startet, schiesst oder startet einen neuen Lauf. **Start** pausiert und setzt fort. Wird der zuletzt benutzte Controller im laufenden Spiel getrennt, pausiert der Lauf. Mit Tastatur oder wieder verbundenem Controller kannst du bewusst fortsetzen. **B** führt nach Game Over zurück ins Menü, **Back/Select** beendet das Spiel nur im Hauptmenü; ein laufender oder pausierter Spielstand wird dadurch nicht geschlossen. Den Pilotennamen gibst du weiterhin über die Tastatur ein.
 
 ## Was ich gelernt habe
 - grössere C#-Projekte in klare Komponenten aufteilen
