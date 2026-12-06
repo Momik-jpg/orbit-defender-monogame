@@ -36,31 +36,15 @@ public sealed class InputService : IInputService
     {
         get
         {
-            var direction = Vector2.Zero;
+            var left = IsKeyDown(Keys.A, Keys.Left);
+            var right = IsKeyDown(Keys.D, Keys.Right);
+            var up = IsKeyDown(Keys.W, Keys.Up);
+            var down = IsKeyDown(Keys.S, Keys.Down);
 
-            if (IsKeyDown(Keys.A, Keys.Left))
+            // A held digital input owns movement even if its axes cancel out.
+            if (left || right || up || down || !_currentGamePad.IsConnected)
             {
-                direction.X -= 1f;
-            }
-
-            if (IsKeyDown(Keys.D, Keys.Right))
-            {
-                direction.X += 1f;
-            }
-
-            if (IsKeyDown(Keys.W, Keys.Up))
-            {
-                direction.Y -= 1f;
-            }
-
-            if (IsKeyDown(Keys.S, Keys.Down))
-            {
-                direction.Y += 1f;
-            }
-
-            if (direction != Vector2.Zero || !_currentGamePad.IsConnected)
-            {
-                return direction;
+                return new Vector2(DigitalAxis(left, right), DigitalAxis(up, down));
             }
 
             return ReadControllerMovement();
@@ -102,13 +86,14 @@ public sealed class InputService : IInputService
 
     private Vector2 ReadControllerMovement()
     {
-        // Prefer explicit digital directions over the analogue stick.
-        var direction = new Vector2(
-            GamePadAxis(Buttons.DPadLeft, Buttons.DPadRight),
-            GamePadAxis(Buttons.DPadUp, Buttons.DPadDown));
-        if (direction != Vector2.Zero)
+        // Neutral from opposing directions is not the same as no input.
+        var left = _currentGamePad.IsButtonDown(Buttons.DPadLeft);
+        var right = _currentGamePad.IsButtonDown(Buttons.DPadRight);
+        var up = _currentGamePad.IsButtonDown(Buttons.DPadUp);
+        var down = _currentGamePad.IsButtonDown(Buttons.DPadDown);
+        if (left || right || up || down)
         {
-            return direction;
+            return new Vector2(DigitalAxis(left, right), DigitalAxis(up, down));
         }
 
         var stick = _currentGamePad.ThumbSticks.Left;
@@ -117,9 +102,8 @@ public sealed class InputService : IInputService
             : new Vector2(stick.X, -stick.Y);
     }
 
-    private float GamePadAxis(Buttons negative, Buttons positive) =>
-        (_currentGamePad.IsButtonDown(positive) ? 1f : 0f) -
-        (_currentGamePad.IsButtonDown(negative) ? 1f : 0f);
+    private static float DigitalAxis(bool negative, bool positive) =>
+        (positive ? 1f : 0f) - (negative ? 1f : 0f);
 
     private bool IsGamePadPressed(Buttons button) =>
         _previousGamePad.IsConnected && _currentGamePad.IsConnected &&
