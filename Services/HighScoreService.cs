@@ -11,6 +11,18 @@ public sealed class HighScoreService : IHighScoreService
     // Ten displayed scores need far less than this; allow room for older files.
     private const int MaxHighScoreFileBytes = 1024 * 1024;
 
+    private static readonly Encoding StrictUtf8 = new UTF8Encoding(encoderShouldEmitUTF8Identifier: true, throwOnInvalidBytes: true);
+
+    private static readonly Encoding[] LegacyEncodings =
+    [
+        // UTF-32 LE must be matched before UTF-16 LE: they share a BOM prefix.
+        new UTF32Encoding(bigEndian: false, byteOrderMark: true, throwOnInvalidCharacters: true),
+        new UTF32Encoding(bigEndian: true, byteOrderMark: true, throwOnInvalidCharacters: true),
+        new UnicodeEncoding(bigEndian: false, byteOrderMark: true, throwOnInvalidBytes: true),
+        new UnicodeEncoding(bigEndian: true, byteOrderMark: true, throwOnInvalidBytes: true),
+        StrictUtf8
+    ];
+
     private readonly JsonSerializerOptions _jsonOptions = new()
     {
         WriteIndented = true,
@@ -78,9 +90,8 @@ public sealed class HighScoreService : IHighScoreService
                 return false;
             }
 
-            // Continue to recognise the same legacy byte-order marks as ReadAllText.
-            using var reader = new StreamReader(new MemoryStream(bytes, 0, read, writable: false));
-            var loaded = JsonSerializer.Deserialize<List<HighScoreEntry>>(reader.ReadToEnd(), _jsonOptions);
+            var json = DecodeScoreFile(bytes.AsSpan(0, read));
+            var loaded = JsonSerializer.Deserialize<List<HighScoreEntry>>(json, _jsonOptions);
             if (loaded is null || loaded.Any(entry =>
                 entry is null || entry.Score <= 0 || string.IsNullOrWhiteSpace(entry.PlayerName)))
             {
@@ -102,6 +113,21 @@ public sealed class HighScoreService : IHighScoreService
         {
             return false;
         }
+    }
+
+    private static string DecodeScoreFile(ReadOnlySpan<byte> bytes)
+    {
+        // An invalid name must not be silently replaced and saved over the original.
+        foreach (var encoding in LegacyEncodings)
+        {
+            var preamble = encoding.Preamble;
+            if (bytes.StartsWith(preamble))
+            {
+                return encoding.GetString(bytes[preamble.Length..]);
+            }
+        }
+
+        return StrictUtf8.GetString(bytes);
     }
 
     public bool Record(string playerName, int score, int level) =>

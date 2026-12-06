@@ -62,6 +62,57 @@ public sealed class HighScoreSafetyTests : IDisposable
         Assert.Equal(original, File.ReadAllBytes(FilePath));
     }
 
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public void InvalidNameEncodingIsUnavailableWithoutOverwritingTheTable(bool utf16)
+    {
+        var encoding = utf16 ? System.Text.Encoding.Unicode : System.Text.Encoding.UTF8;
+        byte[] invalidCharacter = utf16 ? [0x00, 0xD8] : [0xC3];
+        byte[] original =
+        [
+            .. (utf16 ? encoding.GetPreamble() : []),
+            .. encoding.GetBytes("""[{"PlayerName":"Old """),
+            .. invalidCharacter,
+            .. encoding.GetBytes(""" pilot","Score":300}]""")
+        ];
+        File.WriteAllBytes(FilePath, original);
+        var service = new HighScoreService(FilePath);
+
+        Assert.False(service.TryLoad(out var entries));
+        Assert.Empty(entries);
+        Assert.Equal(HighScoreRecordOutcome.StorageUnavailable, service.RecordWithOutcome("New pilot", 500, 1));
+        Assert.Equal(original, File.ReadAllBytes(FilePath));
+    }
+
+    [Theory]
+    [InlineData(65001)] // UTF-8 with BOM
+    [InlineData(1200)]  // UTF-16 LE
+    [InlineData(1201)]  // UTF-16 BE
+    [InlineData(12000)] // UTF-32 LE
+    [InlineData(12001)] // UTF-32 BE
+    public void LegacyUnicodeByteOrderMarksStillLoad(int codePage)
+    {
+        var encoding = System.Text.Encoding.GetEncoding(codePage);
+        const string original = """[{"PlayerName":"Zürich 雪🚀","Score":300}]""";
+        File.WriteAllBytes(FilePath, [.. encoding.GetPreamble(), .. encoding.GetBytes(original)]);
+        var service = new HighScoreService(FilePath);
+
+        Assert.True(service.TryLoad(out var entries));
+        Assert.Equal("Zürich 雪🚀", Assert.Single(entries).PlayerName);
+    }
+
+    [Fact]
+    public void ValidUtf8ReplacementCharacterIsNotTreatedAsDecodingDamage()
+    {
+        const string original = """[{"PlayerName":"Pilot �","Score":300}]""";
+        File.WriteAllText(FilePath, original);
+        var service = new HighScoreService(FilePath);
+
+        Assert.True(service.TryLoad(out var entries));
+        Assert.Equal("Pilot �", Assert.Single(entries).PlayerName);
+    }
+
     [Fact]
     public void LegacyUtf16BomIsStillRead()
     {
