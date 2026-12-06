@@ -1,3 +1,4 @@
+using System.Text;
 using System.Text.Json;
 using System.Text.Json.Serialization;
 using OrbitDefender.Core;
@@ -7,6 +8,9 @@ namespace OrbitDefender.Services;
 
 public sealed class HighScoreService : IHighScoreService
 {
+    // Ten displayed scores need far less than this; allow room for older files.
+    private const int MaxHighScoreFileBytes = 1024 * 1024;
+
     private readonly JsonSerializerOptions _jsonOptions = new()
     {
         WriteIndented = true,
@@ -58,8 +62,25 @@ public sealed class HighScoreService : IHighScoreService
 
         try
         {
-            var rawJson = File.ReadAllText(filePath);
-            var loaded = JsonSerializer.Deserialize<List<HighScoreEntry>>(rawJson, _jsonOptions);
+            using var stream = File.OpenRead(filePath);
+            var length = stream.Length;
+            if (length > MaxHighScoreFileBytes)
+            {
+                return false;
+            }
+
+            // Limit the actual read too. One extra byte detects a file that
+            // grew after reading its length without loading the extra data.
+            var bytes = new byte[(int)length + 1];
+            var read = stream.ReadAtLeast(bytes, bytes.Length, throwOnEndOfStream: false);
+            if (read != length)
+            {
+                return false;
+            }
+
+            // Continue to recognise the same legacy byte-order marks as ReadAllText.
+            using var reader = new StreamReader(new MemoryStream(bytes, 0, read, writable: false));
+            var loaded = JsonSerializer.Deserialize<List<HighScoreEntry>>(reader.ReadToEnd(), _jsonOptions);
             if (loaded is null || loaded.Any(entry =>
                 entry is null || entry.Score <= 0 || string.IsNullOrWhiteSpace(entry.PlayerName)))
             {
@@ -194,6 +215,11 @@ public sealed class HighScoreService : IHighScoreService
             }
 
             var json = JsonSerializer.Serialize(entries, _jsonOptions);
+            if (Encoding.UTF8.GetByteCount(json) > MaxHighScoreFileBytes)
+            {
+                return false;
+            }
+
             temporaryPath = $"{filePath}.{Guid.NewGuid():N}.tmp";
             File.WriteAllText(temporaryPath, json);
             File.Move(temporaryPath, filePath, overwrite: true);
