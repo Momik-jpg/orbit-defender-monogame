@@ -37,6 +37,43 @@ public sealed class HighScoreSafetyTests : IDisposable
     }
 
     [Fact]
+    public void OversizedButValidTableIsUnavailableAndMustNotBeRewritten()
+    {
+        var original = "[]" + new string(' ', 1024 * 1024);
+        File.WriteAllText(FilePath, original);
+        var service = new HighScoreService(FilePath);
+
+        Assert.False(service.TryLoad(out var entries));
+        Assert.Empty(entries);
+        Assert.Equal(HighScoreRecordOutcome.StorageUnavailable, service.RecordWithOutcome("Synthetic pilot", 100, 1));
+        Assert.Equal(original, File.ReadAllText(FilePath));
+        Assert.Empty(Directory.GetFiles(_directory, "*.tmp"));
+    }
+
+    [Fact]
+    public void AHighScoreThatWouldExceedTheReadLimitDoesNotReplaceTheTable()
+    {
+        var service = new HighScoreService(FilePath);
+        Assert.True(service.Record("Existing pilot", 100, 1));
+        byte[] original = File.ReadAllBytes(FilePath);
+
+        Assert.Equal(HighScoreRecordOutcome.StorageUnavailable,
+            service.RecordWithOutcome(new string('X', 1024 * 1024), 200, 1));
+        Assert.Equal(original, File.ReadAllBytes(FilePath));
+    }
+
+    [Fact]
+    public void LegacyUtf16BomIsStillRead()
+    {
+        const string original = "[{\"PlayerName\":\"Älterer Pilot\",\"Score\":300}]";
+        File.WriteAllText(FilePath, original, System.Text.Encoding.Unicode);
+        var service = new HighScoreService(FilePath);
+
+        Assert.True(service.TryLoad(out var entries));
+        Assert.Equal("Älterer Pilot", Assert.Single(entries).PlayerName);
+    }
+
+    [Fact]
     public void ReadDistinguishesAnEmptyTableFromAnUnreadableTable()
     {
         IHighScoreService service = new HighScoreService(FilePath);
