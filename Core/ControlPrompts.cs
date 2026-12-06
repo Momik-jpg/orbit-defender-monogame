@@ -10,8 +10,8 @@ public sealed record ControlPrompts(string Start, string Play, string Resume, st
 
     private static readonly ControlPrompts Gamepad = new(
         "ENTER ODER A START",
-        "WASD ODER STICK  SPACE ODER A SCHIESSEN  P ODER START PAUSE",
-        "ENTER P ODER START FORTSETZEN",
+        "WASD/STICK/STEUERKREUZ  SPACE/A SCHIESSEN  P ODER START PAUSE",
+        "A ODER START FORTSETZEN  ENTER/P",
         "ENTER ODER A NEUSTART  ESC ODER B MENUE");
 
     public static ControlPrompts For(bool connected) => connected ? Gamepad : Keyboard;
