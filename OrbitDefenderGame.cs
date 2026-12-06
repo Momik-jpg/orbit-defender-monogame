@@ -37,6 +37,11 @@ public sealed class OrbitDefenderGame : Game
         ['X'] = new[] { "10001", "10001", "01010", "00100", "01010", "10001", "10001" },
         ['Y'] = new[] { "10001", "10001", "01010", "00100", "00100", "00100", "00100" },
         ['Z'] = new[] { "11111", "00001", "00010", "00100", "01000", "10000", "11111" },
+        ['Ä'] = new[] { "01010", "00000", "01110", "10001", "11111", "10001", "10001" },
+        ['Ö'] = new[] { "01010", "00000", "01110", "10001", "10001", "10001", "01110" },
+        ['Ü'] = new[] { "01010", "00000", "10001", "10001", "10001", "10001", "01110" },
+        ['ẞ'] = new[] { "01110", "10001", "10010", "10100", "10010", "10001", "10110" },
+        ['ß'] = new[] { "01110", "10001", "10010", "10100", "10010", "10001", "10110" },
         ['0'] = new[] { "01110", "10001", "10011", "10101", "11001", "10001", "01110" },
         ['1'] = new[] { "00100", "01100", "00100", "00100", "00100", "00100", "01110" },
         ['2'] = new[] { "01110", "10001", "00001", "00010", "00100", "01000", "11111" },
@@ -766,13 +771,9 @@ public sealed class OrbitDefenderGame : Game
         }
 
         var cursorX = position.X;
-        var upperText = text.ToUpperInvariant();
-
-        foreach (var character in upperText)
+        foreach (var character in text)
         {
-            var glyph = PixelFont.TryGetValue(character, out var resolvedGlyph)
-                ? resolvedGlyph
-                : PixelFont['?'];
+            var glyph = ResolvePixelGlyph(character);
 
             for (var row = 0; row < glyph.Length; row++)
             {
@@ -797,16 +798,15 @@ public sealed class OrbitDefenderGame : Game
         }
     }
 
+    internal static string[] ResolvePixelGlyph(char character) =>
+        PixelFont.TryGetValue(char.ToUpperInvariant(character), out var glyph) ? glyph : PixelFont['?'];
+
     private static float MeasureTextWidth(string text, int scale)
     {
         var width = 0f;
-        var upperText = text.ToUpperInvariant();
-
-        foreach (var character in upperText)
+        foreach (var character in text)
         {
-            var glyph = PixelFont.TryGetValue(character, out var resolvedGlyph)
-                ? resolvedGlyph
-                : PixelFont['?'];
+            var glyph = ResolvePixelGlyph(character);
 
             width += (glyph[0].Length + 1) * scale;
         }

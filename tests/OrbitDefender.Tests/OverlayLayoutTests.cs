@@ -43,6 +43,20 @@ public sealed class OverlayLayoutTests
         Assert.Contains("🧪", entry.PlayerName);
     }
 
+    [Theory]
+    [InlineData('ä', 'Ä')]
+    [InlineData('ö', 'Ö')]
+    [InlineData('ü', 'Ü')]
+    [InlineData('ß', 'ẞ')]
+    public void GermanLettersHaveTheirOwnReadablePixelGlyph(char lower, char upper)
+    {
+        var glyph = OrbitDefenderGame.ResolvePixelGlyph(lower);
+        Assert.Equal(OrbitDefenderGame.ResolvePixelGlyph(upper), glyph);
+        Assert.NotEqual(OrbitDefenderGame.ResolvePixelGlyph('?'), glyph);
+        Assert.Equal(7, glyph.Length);
+        Assert.All(glyph, row => Assert.Equal(5, row.Length));
+    }
+
     [Fact]
     public void CompactPilotNamesKeepTheSameScoreRow()
     {

@@ -104,7 +104,12 @@ sealed class PreviewHighScores(bool unreadable) : IHighScoreService
         Enumerable.Range(1, GameSettings.MaxHighScores)
             .Select(rank => new HighScoreEntry
             {
-                PlayerName = $"PILOT {rank:00}",
+                PlayerName = rank switch
+                {
+                    2 => "JÖRG MÜLLER",
+                    3 => "ÄGIDIUS GROẞ",
+                    _ => $"PILOT {rank:00}"
+                },
                 Score = 3_000 - 235 * rank,
                 Level = 11 - rank
             }).ToArray();
