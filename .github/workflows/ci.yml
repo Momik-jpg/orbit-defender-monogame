@@ -11,11 +11,62 @@ permissions:
 
 jobs:
   build-and-test:
-    runs-on: ubuntu-latest
+    runs-on: ${{ matrix.os }}
+    strategy:
+      matrix:
+        os: [ubuntu-latest, windows-latest]
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-dotnet@v4
         with:
-          dotnet-version: 8.0.x
+          dotnet-version: 10.0.x
       - run: dotnet restore tests/OrbitDefender.Tests/OrbitDefender.Tests.csproj
       - run: dotnet test tests/OrbitDefender.Tests/OrbitDefender.Tests.csproj -c Release --no-restore
+
+  desktopgl-smoke:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: 10.0.x
+      - name: Install virtual display and software OpenGL
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends xvfb xauth libgl1 libgl1-mesa-dri
+      - name: Publish and compare the preview and the rendering harness
+        run: |
+          set -euo pipefail
+          preview="$RUNNER_TEMP/orbit-preview"
+          harness="$RUNNER_TEMP/orbit-harness"
+          dotnet publish 10-orbit-defender-monogame.csproj -c Release --self-contained false -p:UseAppHost=false -p:DebugType=none -o "$preview"
+          dotnet publish tests/OrbitDefender.Smoke/OrbitDefender.Smoke.csproj -c Release --self-contained false -p:UseAppHost=false -p:DebugType=none -o "$harness"
+          cmp "$preview/10-orbit-defender-monogame.dll" "$harness/10-orbit-defender-monogame.dll"
+          diff -rq "$preview/runtimes" "$harness/runtimes"
+          echo 'Preview and rendering harness use identical game and native runtime bytes.'
+          cp docs/ci-preview.md "$preview/README.md"
+          (cd "$preview" && find . -type f ! -name SHA256SUMS.txt -print0 | sort -z | xargs -0 sha256sum > SHA256SUMS.txt && sha256sum --check SHA256SUMS.txt)
+      - name: Open the game and render menu and gameplay
+        env:
+          LIBGL_ALWAYS_SOFTWARE: "1"
+          SDL_AUDIODRIVER: dummy
+          SDL_VIDEODRIVER: x11
+          XDG_DATA_HOME: ${{ runner.temp }}/orbit-defender-smoke
+        run: |
+          mkdir -p "$XDG_DATA_HOME"
+          timeout 45s xvfb-run --auto-servernum dotnet "$RUNNER_TEMP/orbit-harness/OrbitDefender.Smoke.dll" "$XDG_DATA_HOME/menu.png" "$XDG_DATA_HOME/menu-small.png" "$XDG_DATA_HOME/gameplay-small.png"
+          ORBIT_SMOKE_UNREADABLE_SCORES=1 timeout 45s xvfb-run --auto-servernum dotnet "$RUNNER_TEMP/orbit-harness/OrbitDefender.Smoke.dll" "$XDG_DATA_HOME/menu-scores-unavailable.png"
+      - name: Upload rendered menu and gameplay previews
+        uses: actions/upload-artifact@v4
+        with:
+          name: orbit-defender-menu
+          path: ${{ runner.temp }}/orbit-defender-smoke/*.png
+          if-no-files-found: error
+          retention-days: 14
+      - name: Upload the verified Orbit Defender preview
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: orbit-defender-preview
+          path: ${{ runner.temp }}/orbit-preview/
+          if-no-files-found: error
+          retention-days: 14
