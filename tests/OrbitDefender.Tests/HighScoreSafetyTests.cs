@@ -19,6 +19,8 @@ public sealed class HighScoreSafetyTests : IDisposable
     [InlineData("[{\"PlayerName\":\"Pilot\",\"Score\":-1}]")]
     [InlineData("[{\"PlayerName\":\"   \",\"Score\":100}]")]
     [InlineData("[{\"PlayerName\":\"First\",\"Score\":200},{\"PlayerName\":null,\"Score\":100}]")]
+    [InlineData("[{\"PlayerName\":\"Future pilot\",\"Score\":300,\"GameMode\":\"Challenge\"}]")]
+    [InlineData("[{\"PlayerName\":\"Pilot\",\"Score\":200,\"Score\":300}]")]
     public void Record_WhenDataIsInvalid_PreservesOriginalFile(string original)
     {
         File.WriteAllText(FilePath, original);
