@@ -734,8 +734,8 @@ public sealed class OrbitDefenderGame : Game
                 DrawCenteredText("ORBIT DEFENDER", playBounds.Center.X, playBounds.Top + 120, 4, new Color(156, 226, 255));
                 DrawCenteredText("ARCADE IM WELTRAUM", playBounds.Center.X, playBounds.Top + 182, 2, Color.White);
                 DrawCenteredText(controls.Start, playBounds.Center.X, playBounds.Top + 228, 2, new Color(170, 255, 220));
-                DrawCenteredText(controls.Play, playBounds.Center.X, playBounds.Top + 264, 1, new Color(200, 211, 224));
-                DrawCenteredText(_statusMessage, playBounds.Center.X, playBounds.Top + 286, 1, new Color(140, 195, 255));
+                DrawCenteredText(controls.Play, playBounds.Center.X, playBounds.Top + 264, 2, new Color(200, 211, 224));
+                DrawCenteredText(_statusMessage, playBounds.Center.X, playBounds.Top + 286, 2, new Color(140, 195, 255));
                 DrawCenteredText($"PILOT NAME {_pilotName}", playBounds.Center.X, playBounds.Top + 312, 2, new Color(255, 241, 194));
                 DrawCenteredText("NAME TIPPEN  BACKSPACE LOESCHT", playBounds.Center.X, playBounds.Top + 346, 2, new Color(194, 207, 222));
 
@@ -746,14 +746,14 @@ public sealed class OrbitDefenderGame : Game
                 DrawCenteredText("PAUSE", playBounds.Center.X, playBounds.Center.Y - 25, 4, Color.White);
                 if (_statusMessage == ControllerDisconnectedMessage)
                 {
-                    DrawCenteredText(_statusMessage, playBounds.Center.X, playBounds.Center.Y + 8, 1, Color.White);
+                    DrawCenteredText(_statusMessage, playBounds.Center.X, playBounds.Center.Y + 8, 2, Color.White);
                 }
                 DrawCenteredText(controls.Resume, playBounds.Center.X, playBounds.Center.Y + 36, 2, new Color(170, 255, 220));
                 break;
             case GameMode.GameOver:
                 DrawCenteredText("RUN BEENDET", playBounds.Center.X, playBounds.Center.Y - 96, 3, new Color(255, 191, 191));
                 DrawCenteredText($"SCORE {_session.Score}  LEVEL {_session.Level}", playBounds.Center.X, playBounds.Center.Y - 48, 2, Color.White);
-                DrawCenteredText(_statusMessage, playBounds.Center.X, playBounds.Center.Y - 14, 1, new Color(164, 214, 255));
+                DrawCenteredText(_statusMessage, playBounds.Center.X, playBounds.Center.Y - 14, 2, new Color(164, 214, 255));
                 DrawCenteredText(controls.GameOver, playBounds.Center.X, playBounds.Center.Y + 24, 2, new Color(170, 255, 220));
                 DrawHighScoreList(playBounds.Center.X, playBounds.Center.Y + 92);
                 break;

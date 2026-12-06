@@ -1,4 +1,5 @@
 using Microsoft.Xna.Framework;
+using Microsoft.Xna.Framework.Graphics;
 using OrbitDefender;
 using OrbitDefender.Core;
 using OrbitDefender.Models;
@@ -44,9 +45,22 @@ if (args.Length >= 1)
 
 if (args.Length >= 2)
 {
+    // The half-size screenshot previously collapsed 1x letters into isolated pixels.
+    using var png = new MemoryStream();
+    game.SaveScenePreview(png, width: 640, height: 360);
+    png.Position = 0;
+    using (var snapshot = Texture2D.FromStream(game.GraphicsDevice, png))
+    {
+        var pixels = new Color[snapshot.Width * snapshot.Height];
+        snapshot.GetData(pixels);
+        RequireTextRows(pixels, snapshot.Width, 132, new Color(200, 211, 224), "control hints");
+        RequireTextRows(pixels, snapshot.Width, 143, new Color(140, 195, 255), "menu status");
+    }
+
     using var output = File.Create(args[1]);
-    game.SaveScenePreview(output, width: 640, height: 360);
-    Console.WriteLine("Wrote small-window menu preview: 640x360.");
+    png.Position = 0;
+    png.CopyTo(output);
+    Console.WriteLine("Wrote small-window menu preview with legible controls and status: 640x360.");
 }
 
 if (args.Length == 3)
@@ -77,6 +91,18 @@ if (args.Length == 3)
     using var output = File.Create(args[2]);
     game.SaveScenePreview(output, width: previewWidth, height: previewHeight);
     Console.WriteLine($"Wrote rendered gameplay at {previewWidth}x{previewHeight} with {visibleAsteroids} fully visible asteroids below the HUD.");
+}
+
+static void RequireTextRows(Color[] pixels, int width, int firstRow, Color ink, string name)
+{
+    const int glyphHeight = 7;
+    for (var row = firstRow; row < firstRow + glyphHeight; row++)
+    {
+        if (!pixels.AsSpan(row * width, width).Contains(ink))
+        {
+            throw new InvalidOperationException($"The small menu dropped a pixel row for {name}.");
+        }
+    }
 }
 
 sealed class PreviewInput : IInputService
