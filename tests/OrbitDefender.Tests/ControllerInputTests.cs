@@ -235,6 +235,18 @@ public sealed class ControllerInputTests
         }
     }
 
+    [Fact]
+    public void ControllerLossPausesAfterOpposingDpadInputsCancelMovement()
+    {
+        SamplePad(Buttons.DPadLeft | Buttons.DPadRight);
+        Assert.Equal(Vector2.Zero, _input.MovementDirection);
+        DisconnectPad();
+
+        Assert.True(_input.ShouldPauseForControllerLoss(GameMode.Playing));
+        _input.Update();
+        Assert.False(_input.ShouldPauseForControllerLoss(GameMode.Playing));
+    }
+
     private void DisconnectPad()
     {
         _pad = default;

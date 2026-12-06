@@ -47,7 +47,7 @@ public sealed class InputService : IInputService
                 return new Vector2(DigitalAxis(left, right), DigitalAxis(up, down));
             }
 
-            return ReadControllerMovement();
+            return ReadControllerMovement(out _);
         }
     }
 
@@ -77,21 +77,28 @@ public sealed class InputService : IInputService
         {
             _lastInputWasController = false;
         }
-        else if (ReadControllerMovement() != Vector2.Zero || IsGamePadPressed(Buttons.A)
-            || IsGamePadPressed(Buttons.Start) || IsGamePadPressed(Buttons.B))
+        else if (HasControllerInput())
         {
             _lastInputWasController = true;
         }
     }
 
-    private Vector2 ReadControllerMovement()
+    private bool HasControllerInput()
+    {
+        var movement = ReadControllerMovement(out var digitalHeld);
+        return digitalHeld || movement != Vector2.Zero || IsGamePadPressed(Buttons.A)
+            || IsGamePadPressed(Buttons.Start) || IsGamePadPressed(Buttons.B);
+    }
+
+    private Vector2 ReadControllerMovement(out bool digitalHeld)
     {
         // Neutral from opposing directions is not the same as no input.
         var left = _currentGamePad.IsButtonDown(Buttons.DPadLeft);
         var right = _currentGamePad.IsButtonDown(Buttons.DPadRight);
         var up = _currentGamePad.IsButtonDown(Buttons.DPadUp);
         var down = _currentGamePad.IsButtonDown(Buttons.DPadDown);
-        if (left || right || up || down)
+        digitalHeld = left || right || up || down;
+        if (digitalHeld)
         {
             return new Vector2(DigitalAxis(left, right), DigitalAxis(up, down));
         }
