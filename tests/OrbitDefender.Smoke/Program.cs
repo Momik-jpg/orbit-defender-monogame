@@ -91,7 +91,7 @@ sealed class PreviewInput : IInputService
     public void Update() { }
 }
 
-// Real menu rendering with ten fictional scores; never touches local user data.
+// Render an oversized legacy ranking with a long first name, without touching local user data.
 sealed class PreviewHighScores(bool unreadable) : IHighScoreService
 {
     public bool TryLoad(out IReadOnlyList<HighScoreEntry> entries)
@@ -101,10 +101,10 @@ sealed class PreviewHighScores(bool unreadable) : IHighScoreService
     }
 
     public IReadOnlyList<HighScoreEntry> Load() =>
-        Enumerable.Range(1, GameSettings.MaxHighScores)
+        Enumerable.Range(1, GameSettings.MaxHighScores + 2)
             .Select(rank => new HighScoreEntry
             {
-                PlayerName = $"PILOT {rank:00}",
+                PlayerName = rank == 1 ? "PILOT 01 TESTPROFIL MIT LANGEM NAMEN" : $"PILOT {rank:00}",
                 Score = 3_000 - 235 * rank,
                 Level = 11 - rank
             }).ToArray();

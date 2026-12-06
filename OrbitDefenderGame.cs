@@ -762,10 +762,10 @@ public sealed class OrbitDefenderGame : Game
             return;
         }
 
-        for (var index = 0; index < _highScores.Count; index++)
+        var count = Math.Min(_highScores.Count, GameSettings.MaxHighScores);
+        for (var index = 0; index < count; index++)
         {
-            var entry = _highScores[index];
-            var line = $"{index + 1}. {entry.PlayerName.ToUpperInvariant()}  {entry.Score} P  L{entry.Level}";
+            var line = OverlayLayout.HighScoreLine(index + 1, _highScores[index]);
             DrawCenteredText(line, centerX, startY + (index * 22), 2, new Color(214, 223, 236));
         }
     }

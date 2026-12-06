@@ -74,6 +74,19 @@ public sealed class HighScoreSafetyTests : IDisposable
     }
 
     [Fact]
+    public void AnOlderTableReturnsOnlyTheTenBestScoresWithoutRewritingIt()
+    {
+        var original = System.Text.Json.JsonSerializer.Serialize(
+            Enumerable.Range(1, 12).Select(score => new { PlayerName = "Synthetic pilot", Score = score + 100 }));
+        File.WriteAllText(FilePath, original);
+        var service = new HighScoreService(FilePath);
+
+        Assert.True(service.TryLoad(out var entries));
+        Assert.Equal(Enumerable.Range(103, 10).Reverse(), entries.Select(entry => entry.Score));
+        Assert.Equal(original, File.ReadAllText(FilePath));
+    }
+
+    [Fact]
     public void ReadDistinguishesAnEmptyTableFromAnUnreadableTable()
     {
         IHighScoreService service = new HighScoreService(FilePath);

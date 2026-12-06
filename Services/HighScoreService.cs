@@ -87,7 +87,7 @@ public sealed class HighScoreService : IHighScoreService
                 return false;
             }
 
-            entries = Normalize(loaded).ToList();
+            entries = Normalize(loaded).Take(GameSettings.MaxHighScores).ToList();
             return true;
         }
         catch (FileNotFoundException)
