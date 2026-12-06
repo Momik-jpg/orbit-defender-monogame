@@ -60,19 +60,23 @@ if (args.Length == 3)
         throw new InvalidOperationException("Synthetic input did not start a game.");
     }
 
-    // Wait for actual game entities instead of showing the empty opening frame.
-    for (var frame = 0; frame < 360 && game.FullyVisibleAsteroidCount < 2; frame++)
+    // Select a real frame where asteroids don't obscure the on-screen status.
+    const int previewWidth = 640;
+    const int previewHeight = 480;
+    var visibleAsteroids = game.CountAsteroidsBelowHud(previewWidth, previewHeight);
+    for (var frame = 0; frame < 540 && game.CurrentMode == GameMode.Playing && visibleAsteroids < 2; frame++)
     {
         game.RunOneFrame();
+        visibleAsteroids = game.CountAsteroidsBelowHud(previewWidth, previewHeight);
     }
-    if (game.CurrentMode != GameMode.Playing || game.FullyVisibleAsteroidCount < 2)
+    if (game.CurrentMode != GameMode.Playing || visibleAsteroids < 2)
     {
-        throw new InvalidOperationException("Gameplay preview did not contain two visible asteroids.");
+        throw new InvalidOperationException("Gameplay preview did not contain two visible asteroids below the HUD.");
     }
 
     using var output = File.Create(args[2]);
-    game.SaveScenePreview(output, width: 640, height: 480);
-    Console.WriteLine($"Wrote rendered gameplay at 640x480 with {game.FullyVisibleAsteroidCount} fully visible asteroids.");
+    game.SaveScenePreview(output, width: previewWidth, height: previewHeight);
+    Console.WriteLine($"Wrote rendered gameplay at {previewWidth}x{previewHeight} with {visibleAsteroids} fully visible asteroids below the HUD.");
 }
 
 sealed class PreviewInput : IInputService

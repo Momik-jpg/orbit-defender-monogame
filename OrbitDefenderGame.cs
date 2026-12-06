@@ -540,17 +540,22 @@ public sealed class OrbitDefenderGame : Game
 
     internal GameMode CurrentMode => _mode;
 
-    internal int FullyVisibleAsteroidCount
+    // The preview is rendered at a different size than the game's startup window.
+    internal int CountAsteroidsBelowHud(int previewWidth, int previewHeight)
     {
-        get
-        {
-            var bounds = GetPlayBounds();
-            return _asteroids.Count(asteroid =>
-                asteroid.Position.X - asteroid.Size >= bounds.Left &&
-                asteroid.Position.X + asteroid.Size <= bounds.Right &&
-                asteroid.Position.Y - asteroid.Size >= bounds.Top &&
-                asteroid.Position.Y + asteroid.Size <= bounds.Bottom);
-        }
+        var bounds = GetPlayBounds();
+        var layout = PlayfieldLayout.Fit(new Rectangle(0, 0, previewWidth, previewHeight));
+        var (rows, scale, _, barWidth) = BuildHudLayout(_session, layout.Clip.Width);
+        var hudBottom = layout.Clip.Top + HudTopInset + rows.Count * (7 * scale + HudRowGap) +
+            (barWidth > 0 ? HudBarGap + HudBarHeight : 0);
+        const int clearance = 10;
+
+        return _asteroids.Count(asteroid =>
+            asteroid.Position.X - asteroid.Size >= bounds.Left &&
+            asteroid.Position.X + asteroid.Size <= bounds.Right &&
+            asteroid.Position.Y + asteroid.Size <= bounds.Bottom &&
+            Vector2.Transform(new Vector2(0, asteroid.Position.Y - asteroid.Size), layout.Transform).Y
+                >= hudBottom + clearance);
     }
 
     internal string? HighScoreEmptyMessage => _highScores.Count != 0
@@ -619,24 +624,28 @@ public sealed class OrbitDefenderGame : Game
         }
     }
 
+    private const int HudTopInset = 16;
+    private const int HudRowGap = 6;
+    private const int HudBarGap = 4;
+    private const int HudBarHeight = 10;
+
     private void DrawHud(Rectangle playBounds)
     {
         var (rows, scale, margin, cooldownWidth) = BuildHudLayout(_session, playBounds.Width);
         var x = playBounds.Left + margin;
-        var y = playBounds.Top + 16;
+        var y = playBounds.Top + HudTopInset;
         foreach (var row in rows)
         {
             DrawText(row, new Vector2(x, y), scale, Color.White);
-            y += 7 * scale + 6;
+            y += 7 * scale + HudRowGap;
         }
 
-        var cooldownY = y + 4;
-        const int cooldownHeight = 10;
+        var cooldownY = y + HudBarGap;
         if (cooldownWidth > 0)
         {
-            DrawRect(new Rectangle(x, cooldownY, cooldownWidth, cooldownHeight), new Color(46, 61, 79));
+            DrawRect(new Rectangle(x, cooldownY, cooldownWidth, HudBarHeight), new Color(46, 61, 79));
             DrawRect(
-                new Rectangle(x, cooldownY, (int)(cooldownWidth * _player.CooldownRatio), cooldownHeight),
+                new Rectangle(x, cooldownY, (int)(cooldownWidth * _player.CooldownRatio), HudBarHeight),
                 new Color(92, 234, 199));
         }
     }
