@@ -35,7 +35,7 @@ def game_window():
     m=re.search(r'(0x[0-9a-f]+) "Orbit Defender - Andrin Portfolio"',output)
     return int(m[1],16) if m else None
 
-text=Path('orbit/OrbitDefenderGame.cs').read_text()
+text=(Path(__file__).resolve().parents[1] / 'OrbitDefenderGame.cs').read_text()
 font={m[1]:re.findall(r'"([01]{5})"',m[2]) for m in re.finditer(r"\['(.)'\] = new\[\] \{([^}]+)\}",text)}
 def mask(im,word,y,scale,color):
     w,h=im.size
