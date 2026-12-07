@@ -14,5 +14,11 @@ public sealed record ControlPrompts(string Start, string Play, string Resume, st
         "A ODER START FORTSETZEN  ENTER/P",
         "ENTER ODER A NEUSTART  ESC ODER B MENUE");
 
+    internal const string DisconnectedController = "CONTROLLER GETRENNT";
+
+    internal static string? ForControllerPause(bool disconnectedDuringRun, bool connected) =>
+        !disconnectedDuringRun ? null :
+        connected ? "CONTROLLER WIEDER VERBUNDEN" : DisconnectedController;
+
     public static ControlPrompts For(bool connected) => connected ? Gamepad : Keyboard;
 }

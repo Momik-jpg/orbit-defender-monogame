@@ -22,7 +22,7 @@ internal static class VirtualControllerSmoke
         // Run the real SDL event pump. RunOneFrame does not process hot-plug events.
         game.Run();
         Require(probe.Completed, "The game exited before the controller scenario finished.");
-        Console.WriteLine("Native SDL virtual controller: start, stick, detach, held reconnect, deliberate resume OK.");
+        Console.WriteLine("Native SDL virtual controller: start, stick, detach, held reconnect, pause notice, deliberate resume OK.");
     }
 
     private sealed class ControllerProbe : GameComponent
@@ -50,14 +50,34 @@ internal static class VirtualControllerSmoke
                     () => _pad!.SetHorizontal(20_000),
                     () => Require(ReadPad().ThumbSticks.Left.X > 0.5f, "Left stick did not reach MonoGame.")),
                 ("disconnecting the active controller pauses", GameMode.Paused,
-                    () => _pad!.Disconnect(), () => Require(!ReadPad().IsConnected, "Removed controller is still visible to MonoGame.")),
+                    () => _pad!.Disconnect(),
+                    () =>
+                    {
+                        Require(!ReadPad().IsConnected, "Removed controller is still visible to MonoGame.");
+                        Require(_game.ControllerPauseNotice == "CONTROLLER GETRENNT", "The pause screen did not identify the disconnect.");
+                    }),
                 ("reconnecting with Start held does not resume", GameMode.Paused,
                     () => { _pad = new VirtualPad(); _pad.SetButton(ButtonStart, true); },
-                    () => Require(ReadPad().IsButtonDown(Buttons.Start), "The reconnected Start button was not held.")),
+                    () =>
+                    {
+                        Require(ReadPad().IsButtonDown(Buttons.Start), "The reconnected Start button was not held.");
+                        Require(_game.ControllerPauseNotice == "CONTROLLER WIEDER VERBUNDEN",
+                            $"Recovered controller still shown incorrectly: {_game.ControllerPauseNotice}.");
+                    }),
                 ("releasing Start does not resume", GameMode.Paused,
                     () => _pad!.SetButton(ButtonStart, false), () => Require(ReadPad().IsButtonUp(Buttons.Start), "Start remained pressed.")),
                 ("pressing Start again resumes", GameMode.Playing,
-                    () => _pad!.SetButton(ButtonStart, true), () => Require(ReadPad().IsButtonDown(Buttons.Start), "Start press did not reach MonoGame."))
+                    () => _pad!.SetButton(ButtonStart, true), () =>
+                    {
+                        Require(ReadPad().IsButtonDown(Buttons.Start), "Start press did not reach MonoGame.");
+                        Require(_game.ControllerPauseNotice is null, "Controller notice leaked past deliberate resume.");
+                    }),
+                ("releasing after resume leaves the run playing", GameMode.Playing,
+                    () => _pad!.SetButton(ButtonStart, false),
+                    () => Require(ReadPad().IsButtonUp(Buttons.Start), "Start did not release after resuming.")),
+                ("manual pause does not show a controller recovery notice", GameMode.Paused,
+                    () => _pad!.SetButton(ButtonStart, true),
+                    () => Require(_game.ControllerPauseNotice is null, "An ordinary pause showed a controller notice."))
             ];
         }
 
