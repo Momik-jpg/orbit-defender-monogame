@@ -26,7 +26,7 @@ jobs:
       - name: Install temporary virtual display
         run: |
           sudo apt-get update
-          sudo apt-get install -y --no-install-recommends xvfb xauth libgl1 libgl1-mesa-dri
+          sudo apt-get install -y --no-install-recommends xvfb xauth libgl1 libgl1-mesa-dri x11-utils imagemagick python3-pil
       - name: Compile the production game and controller check
         run: dotnet build tests/OrbitDefender.ControllerSmoke/OrbitDefender.ControllerSmoke.csproj -c Release
       - name: Exercise the real game with a disposable SDL virtual controller
@@ -41,5 +41,18 @@ jobs:
         with:
           name: orbit-controller-previews
           path: ${{ runner.temp }}/orbit-controller-previews/*.png
+          if-no-files-found: error
+          retention-days: 14
+
+      - name: Resize the running game window and check all ten ranking rows
+        run: |
+          export ORBIT_WINDOW_PREVIEW_DIR="$RUNNER_TEMP/orbit-window-previews"
+          timeout 55s xvfb-run --auto-servernum --server-args="-screen 0 1440x960x24" /usr/bin/python3 tests/verify-native-window-resize.py bin/Release/net10.0/10-orbit-defender-monogame.dll
+
+      - name: Upload native window resize screenshots
+        uses: actions/upload-artifact@v4
+        with:
+          name: orbit-native-window-previews
+          path: ${{ runner.temp }}/orbit-window-previews/*.png
           if-no-files-found: error
           retention-days: 14
