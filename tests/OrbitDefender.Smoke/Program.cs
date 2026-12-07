@@ -88,7 +88,7 @@ sealed class PreviewInput : IInputService
     public bool IsStartPressed => Start;
     public bool IsRestartPressed => false;
     public bool IsBackPressed => false;
-    public void Update() { }
+    public void Update(GameMode mode) { }
 }
 
 // Real menu rendering with ten fictional scores; never touches local user data.
