@@ -19,15 +19,29 @@ SIZES = ((1280, 720), (640, 360), (480, 640), (1280, 720))
 
 
 def window_id(process):
-    for _ in range(80):
+    deadline = time.monotonic() + 25
+    windows = ""
+    while time.monotonic() < deadline:
         if process.poll() is not None:
             raise RuntimeError(f"Orbit Defender exited early: {process.returncode}")
         windows = subprocess.check_output(["xwininfo", "-root", "-tree"], text=True, timeout=4)
-        match = re.search(r'(0x[0-9a-f]+) "' + re.escape(TITLE) + r'"', windows)
-        if match:
-            return match.group(1)
-        time.sleep(0.1)
-    raise RuntimeError("A native Orbit Defender window did not appear")
+        candidates = []
+        for line in windows.splitlines():
+            match = re.match(r'^\s*(0x[\da-f]+)\s+.*?\s+(\d+)x(\d+)[+-]', line)
+            if not match:
+                continue
+            native_id, width, height = match.groups()
+            if TITLE not in line and (int(width), int(height)) != (WIDTH, HEIGHT):
+                continue
+            details = subprocess.check_output(["xwininfo", "-id", native_id], text=True, timeout=4)
+            if "Map State: IsViewable" in details:
+                candidates.append(native_id)
+        # A dedicated Xvfb instance has no desktop applications. Selecting
+        # an actual visible drawable also works if SDL uses a different X11 title.
+        if len(candidates) == 1:
+            return candidates[0]
+        time.sleep(0.15)
+    raise RuntimeError(f"No unique native Orbit Defender window appeared:\n{windows}")
 
 
 def check_rows(path, width, height):
