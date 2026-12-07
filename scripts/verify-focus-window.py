@@ -44,7 +44,7 @@ def move_focus(window):
 
 def window_id():
     output = subprocess.check_output(["xwininfo", "-root", "-tree"], text=True, timeout=5)
-    match = re.search(r'(0x[0-9a-f]+) "Orbit Defender - Andrin Portfolio"', output)
+    match = re.search(r'(0x[0-9a-fA-F]+)\s+"Orbit Focus Window QA"', output)
     return int(match[1], 16) if match else None
 
 
@@ -74,7 +74,11 @@ def main():
         def latest(active, mode):
             return states and states[-1] == f"FOCUS {active} {mode}"
 
-        window = wait(window_id, "Native MonoGame window did not open")
+        try:
+            window = wait(window_id, "Native MonoGame window did not open")
+        except AssertionError:
+            print(subprocess.check_output(["xwininfo", "-root", "-tree"], text=True), flush=True)
+            raise
         other = create(display, root, 1260, 740, 130, 115, 0, 0, 0)
         map_window(display, other)
         sync(display, 0)
