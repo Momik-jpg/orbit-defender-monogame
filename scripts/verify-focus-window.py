@@ -21,7 +21,7 @@ assert display, "No native X11 display"
 root = bind(x, "XDefaultRootWindow", [D], W)(display)
 create = bind(x, "XCreateSimpleWindow", [D, W, c.c_int, c.c_int, c.c_uint, c.c_uint,
                                        c.c_uint, W, W], W)
-map_window = bind(x, "XMapWindow", [D, W])
+map_window = bind(x, "XMapRaised", [D, W])
 focus = bind(x, "XSetInputFocus", [D, W, c.c_int, W])
 sync = bind(x, "XSync", [D, c.c_int])
 query_keys = bind(x, "XQueryKeymap", [D, c.POINTER(c.c_ubyte)])
@@ -38,6 +38,16 @@ def enter(down):
 
 
 def move_focus(window):
+    # Without a window manager the SDL window may still be unmapped.
+    map_window(display, window)
+    sync(display, 0)
+
+    def is_viewable():
+        result = subprocess.check_output(["xwininfo", "-id", hex(window), "-stats"],
+                                         text=True, timeout=5)
+        return "Map State: IsViewable" in result
+
+    wait(is_viewable, f"Window {hex(window)} was not viewable")
     focus(display, window, 1, 0)
     sync(display, 0)
 
