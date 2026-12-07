@@ -4,3 +4,7 @@ obj/
 TestResults/
 *.user
 *.suo
+
+# Legacy Linux fallback files (local data only)
+/AndrinPortfolio/OrbitDefender/highscores.json
+/AndrinPortfolio/OrbitDefender/highscores.json.*
