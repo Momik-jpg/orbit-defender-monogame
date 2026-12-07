@@ -114,6 +114,8 @@ sealed class PreviewHighScores(bool unreadable) : IHighScoreService
                 {
                     2 => "JO\u0308RG MU\u0308LLER", // Decomposed fixture; the overlay must draw Ö/Ü glyphs.
                     3 => "ÄGIDIUS GROẞ",
+                    4 => "LE\u0301A FRANC\u0327OIS", // French name, composed for display only.
+                    5 => "NOËL À GENÈVE",
                     _ => $"PILOT {rank:00}"
                 },
                 Score = 3_000 - 235 * rank,
