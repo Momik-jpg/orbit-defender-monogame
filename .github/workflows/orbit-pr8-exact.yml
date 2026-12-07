@@ -1,0 +1,66 @@
+name: Orbit Defender PR 8 exact unit tests
+
+on:
+  push:
+    branches:
+      - qa/orbit-pr8-exact-2026-12-07
+
+permissions:
+  contents: read
+
+env:
+  ORBIT_CANDIDATE_SHA: c058619f8b794a93232a227f8ce6db91b8670110
+  ORBIT_CANDIDATE_TREE: 434cb6aac59935f8fde82f466938e4de1b2d78f5
+  DOTNET_CLI_TELEMETRY_OPTOUT: '1'
+  DOTNET_NOLOGO: '1'
+
+jobs:
+  exact-pr8-unit-tests:
+    if: github.repository == 'Momik-jpg/orbit-defender-monogame'
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 15
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [windows-latest, ubuntu-24.04]
+    steps:
+      - name: Check out the immutable PR 8 before any QA-only changes
+        uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
+        with:
+          ref: ${{ env.ORBIT_CANDIDATE_SHA }}
+          path: candidate
+          persist-credentials: false
+      - name: Set up .NET 10
+        uses: actions/setup-dotnet@d4c94342e560b34958eacfc5d055d21461ed1c5d # v5.0.0
+        with:
+          dotnet-version: '10.0.404'
+      - name: Verify the commit and run its unit tests
+        shell: pwsh
+        working-directory: candidate
+        run: |
+          $candidate = git rev-parse HEAD
+          if ($LASTEXITCODE -ne 0 -or $candidate -ne $env:ORBIT_CANDIDATE_SHA) {
+            throw "Unexpected candidate commit: $candidate"
+          }
+          $tree = git rev-parse 'HEAD^{tree}'
+          if ($LASTEXITCODE -ne 0 -or $tree -ne $env:ORBIT_CANDIDATE_TREE) {
+            throw "Unexpected candidate tree: $tree"
+          }
+          '{"sdk":{"version":"10.0.404","rollForward":"disable"}}' |
+            Set-Content -Path (Join-Path $env:GITHUB_WORKSPACE 'global.json') -Encoding utf8NoBOM
+          $sdk = dotnet --version
+          if ($LASTEXITCODE -ne 0 -or $sdk -ne '10.0.404') {
+            throw "Unexpected .NET SDK: $sdk"
+          }
+          Write-Host "Testing $candidate (tree $tree) with .NET SDK $sdk."
+          $fixtureRoot = Join-Path $env:RUNNER_TEMP ('orbit-pr8-' + [guid]::NewGuid().ToString('N'))
+          New-Item -ItemType Directory -Path $fixtureRoot | Out-Null
+          $env:TEMP = $fixtureRoot
+          $env:TMP = $fixtureRoot
+          $env:TMPDIR = $fixtureRoot
+          $env:XDG_DATA_HOME = $fixtureRoot
+          $project = 'tests/OrbitDefender.Tests/OrbitDefender.Tests.csproj'
+          dotnet restore $project --source https://api.nuget.org/v3/index.json
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          dotnet test $project -c Release --no-restore
+          exit $LASTEXITCODE
