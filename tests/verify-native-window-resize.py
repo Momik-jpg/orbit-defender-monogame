@@ -62,6 +62,67 @@ def check_rows(path, width, height):
         )
 
 
+def screenshot_state(path):
+    with Image.open(path) as image:
+        if image.size != (WIDTH, HEIGHT):
+            return "unknown"
+        rgb = image.convert("RGB")
+
+        def has_ink(box, color, minimum):
+            return sum(pixel == color for pixel in rgb.crop(box).getdata()) >= minimum
+
+        if has_ink((450, 396, 830, 410), (170, 255, 220), 30):
+            return "paused"
+        if has_ink((20, 16, 480, 31), (255, 255, 255), 40):
+            return "playing"
+        return "unknown"
+
+
+def check_focus_pause(x11, display, native_id, output_dir):
+    window = int(native_id, 16)
+    x11.XDefaultRootWindow.argtypes = [ctypes.c_void_p]
+    x11.XDefaultRootWindow.restype = ctypes.c_ulong
+    x11.XSetInputFocus.argtypes = [ctypes.c_void_p, ctypes.c_ulong, ctypes.c_int, ctypes.c_ulong]
+    root = x11.XDefaultRootWindow(display)
+
+    def focus(target):
+        x11.XSetInputFocus(display, target, 2, 0)
+        x11.XSync(display, 0)
+        time.sleep(0.25)
+
+    def enter(action):
+        subprocess.run(["xdotool", action, "Return"], check=True, timeout=3)
+
+    def press_enter():
+        enter("keydown")
+        time.sleep(0.1)
+        enter("keyup")
+
+    def wait_for_state(name, expected):
+        path = output_dir / name
+        for _ in range(16):
+            subprocess.run(["import", "-window", native_id, str(path)], check=True, timeout=3)
+            if screenshot_state(path) == expected:
+                return
+            time.sleep(0.1)
+        raise RuntimeError(f"Expected {expected} in the native window, saw {screenshot_state(path)}")
+
+    focus(window)
+    press_enter()
+    wait_for_state("05-play-before-focus.png", "playing")
+    focus(root)
+    enter("keydown")
+    try:
+        focus(window)
+        wait_for_state("06-paused-after-focus.png", "paused")
+    finally:
+        enter("keyup")
+    time.sleep(0.2)
+    press_enter()
+    wait_for_state("07-resumed-after-focus.png", "playing")
+    print("Native focus loss paused the run; held Enter did not resume it; a fresh press did.", flush=True)
+
+
 def check_window(process, output_dir):
     native_id = window_id(process)
     x11 = ctypes.CDLL("libX11.so.6")
@@ -92,6 +153,7 @@ def check_window(process, output_dir):
                     break
             else:
                 raise RuntimeError(f"Controls or high scores missing in the actual {width}x{height} window")
+        check_focus_pause(x11, display, native_id, output_dir)
     finally:
         x11.XCloseDisplay(display)
 

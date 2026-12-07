@@ -26,7 +26,7 @@ jobs:
       - name: Install temporary virtual display
         run: |
           sudo apt-get update
-          sudo apt-get install -y --no-install-recommends xvfb xauth libgl1 libgl1-mesa-dri x11-utils imagemagick python3-pil
+          sudo apt-get install -y --no-install-recommends xvfb xauth libgl1 libgl1-mesa-dri x11-utils imagemagick python3-pil xdotool
       - name: Compile the production game and controller check
         run: dotnet build tests/OrbitDefender.ControllerSmoke/OrbitDefender.ControllerSmoke.csproj -c Release
       - name: Exercise the real game with a disposable SDL virtual controller
@@ -44,7 +44,7 @@ jobs:
           if-no-files-found: error
           retention-days: 14
 
-      - name: Resize the running game window and check all ten ranking rows
+      - name: Check window resizing and pause on native focus loss
         run: |
           export ORBIT_WINDOW_PREVIEW_DIR="$RUNNER_TEMP/orbit-window-previews"
           timeout 55s xvfb-run --auto-servernum --server-args="-screen 0 1440x960x24" /usr/bin/python3 tests/verify-native-window-resize.py bin/Release/net10.0/10-orbit-defender-monogame.dll
