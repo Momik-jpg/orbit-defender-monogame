@@ -16,8 +16,10 @@ jobs:
       matrix:
         os: [ubuntu-latest, windows-latest]
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-dotnet@v4
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-dotnet@a98b56852c35b8e3190ac28c8c2271da59106c68 # v6.0.0
         with:
           dotnet-version: 10.0.x
       - run: dotnet restore tests/OrbitDefender.Tests/OrbitDefender.Tests.csproj
@@ -26,8 +28,10 @@ jobs:
   desktopgl-smoke:
     runs-on: ubuntu-24.04
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-dotnet@v4
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-dotnet@a98b56852c35b8e3190ac28c8c2271da59106c68 # v6.0.0
         with:
           dotnet-version: 10.0.x
       - name: Install virtual display and software OpenGL
@@ -57,7 +61,7 @@ jobs:
           timeout 45s xvfb-run --auto-servernum dotnet "$RUNNER_TEMP/orbit-harness/OrbitDefender.Smoke.dll" "$XDG_DATA_HOME/menu.png" "$XDG_DATA_HOME/menu-small.png" "$XDG_DATA_HOME/gameplay-small.png"
           ORBIT_SMOKE_UNREADABLE_SCORES=1 timeout 45s xvfb-run --auto-servernum dotnet "$RUNNER_TEMP/orbit-harness/OrbitDefender.Smoke.dll" "$XDG_DATA_HOME/menu-scores-unavailable.png"
       - name: Upload rendered menu and gameplay previews
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: orbit-defender-menu
           path: ${{ runner.temp }}/orbit-defender-smoke/*.png
