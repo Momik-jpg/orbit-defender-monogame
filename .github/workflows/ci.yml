@@ -48,8 +48,6 @@ jobs:
           cmp "$preview/10-orbit-defender-monogame.dll" "$harness/10-orbit-defender-monogame.dll"
           diff -rq "$preview/runtimes" "$harness/runtimes"
           echo 'Preview and rendering harness use identical game and native runtime bytes.'
-          cp docs/ci-preview.md "$preview/README.md"
-          (cd "$preview" && find . -type f ! -name SHA256SUMS.txt -print0 | sort -z | xargs -0 sha256sum > SHA256SUMS.txt && sha256sum --check SHA256SUMS.txt)
       - name: Open the game and render menu and gameplay
         env:
           LIBGL_ALWAYS_SOFTWARE: "1"
@@ -72,6 +70,17 @@ jobs:
           export LD_LIBRARY_PATH="$harness/runtimes/linux-x64/native"
           timeout 45s xvfb-run --auto-servernum dotnet "$harness/OrbitDefender.Smoke.dll" --virtual-controller
           test -z "$(find "$XDG_DATA_HOME" -type f -print -quit)"
+      - name: Include rendered images in the downloadable preview
+        run: |
+          set -euo pipefail
+          preview="$RUNNER_TEMP/orbit-preview"
+          rendered="$RUNNER_TEMP/orbit-defender-smoke"
+          cp docs/ci-preview.md "$preview/README.md"
+          cp "$rendered/gameplay-small.png" "$preview/orbit-defender-gameplay.png"
+          cp "$rendered/menu-small.png" "$preview/orbit-defender-menu-small.png"
+          cd "$preview"
+          find . -type f ! -name SHA256SUMS.txt -print0 | sort -z | xargs -0 sha256sum > SHA256SUMS.txt
+          sha256sum --check SHA256SUMS.txt
       - name: Upload rendered menu and gameplay previews
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:

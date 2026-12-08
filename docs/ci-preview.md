@@ -9,7 +9,7 @@ dotnet 10-orbit-defender-monogame.dll
 
 Das Spiel braucht einen grafischen Desktop mit OpenGL. Die Linux-CI rendert Menü und Spiel aus derselben Spielassembly mit Software-OpenGL. Ein OpenGL-Fenstertest auf Windows ist damit nicht abgedeckt. Die Prüfsummen der Vorschau stehen in `SHA256SUMS.txt`.
 
-## Ohne Download ansehen
+## Spielvorschau ansehen
 
 [Spielszene (640 × 480)](orbit-defender-gameplay.png) · [Startmenü (640 × 360)](orbit-defender-menu-small.png)
 
