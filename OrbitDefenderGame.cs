@@ -151,11 +151,11 @@ public sealed class OrbitDefenderGame : Game
         var playBounds = GetPlayBounds();
 
         UpdateStars(deltaSeconds, playBounds);
+        _pilotName = EditPilotName(_pilotName, _mode, keyboardState, _previousKeyboardState);
 
         switch (_mode)
         {
             case GameMode.Menu:
-                HandlePilotNameInput(keyboardState);
                 if (_inputService.IsStartPressed)
                 {
                     StartNewRun(playBounds);
@@ -181,7 +181,6 @@ public sealed class OrbitDefenderGame : Game
 
                 break;
             case GameMode.GameOver:
-                HandlePilotNameInput(keyboardState);
                 if (_inputService.IsRestartPressed)
                 {
                     StartNewRun(playBounds);
@@ -442,20 +441,26 @@ public sealed class OrbitDefenderGame : Game
         };
     }
 
-    private void HandlePilotNameInput(KeyboardState keyboardState)
+    internal static string EditPilotName(
+        string pilotName, GameMode mode, KeyboardState keyboardState, KeyboardState previousKeyboardState)
     {
+        if (mode != GameMode.Menu)
+        {
+            return pilotName;
+        }
+
         foreach (var key in keyboardState.GetPressedKeys())
         {
-            if (_previousKeyboardState.IsKeyDown(key))
+            if (previousKeyboardState.IsKeyDown(key))
             {
                 continue;
             }
 
             if (key == Keys.Back)
             {
-                if (_pilotName.Length > 0)
+                if (pilotName.Length > 0)
                 {
-                    _pilotName = _pilotName[..^1];
+                    pilotName = pilotName[..^1];
                 }
 
                 continue;
@@ -466,18 +471,20 @@ public sealed class OrbitDefenderGame : Game
                 continue;
             }
 
-            if (_pilotName.Length >= MaxPilotNameLength)
+            if (pilotName.Length >= MaxPilotNameLength)
             {
                 continue;
             }
 
-            if (value == ' ' && (_pilotName.Length == 0 || _pilotName[^1] == ' '))
+            if (value == ' ' && (pilotName.Length == 0 || pilotName[^1] == ' '))
             {
                 continue;
             }
 
-            _pilotName += value;
+            pilotName += value;
         }
+
+        return pilotName;
     }
 
     private static bool TryMapKeyToCharacter(Keys key, out char character)
