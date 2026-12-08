@@ -19,6 +19,17 @@ public sealed class ControllerInputTests
         SamplePad(Buttons.None);
     }
 
+    [Theory]
+    [InlineData(false, false, null)]
+    [InlineData(false, true, null)]
+    [InlineData(true, false, "CONTROLLER GETRENNT")]
+    [InlineData(true, true, "CONTROLLER WIEDER VERBUNDEN")]
+    public void RecoveryNoticeReflectsCurrentConnectionWithoutReplacingAnOrdinaryPause(
+        bool disconnectedDuringRun, bool connected, string? expected)
+    {
+        Assert.Equal(expected, ControlPrompts.ForControllerPause(disconnectedDuringRun, connected));
+    }
+
     [Fact]
     public void StickAndDpadMoveAndVerticalStickCoordinatesMatchTheScreen()
     {

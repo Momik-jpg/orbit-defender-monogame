@@ -91,7 +91,6 @@ public sealed class OrbitDefenderGame : Game
     private readonly GameFocusPolicy _focusPolicy = new();
     private double _spawnTimerSeconds;
     private bool _scoreRecorded;
-    private const string ControllerDisconnectedMessage = "CONTROLLER GETRENNT";
     private string _statusMessage = "BEREIT FUER EINEN RUN";
     private string _pilotName = GameSettings.DefaultPilotName;
     private GameWindow? _pilotInputWindow;
@@ -199,7 +198,7 @@ public sealed class OrbitDefenderGame : Game
                 if (controllerLost || _inputService.IsPausePressed)
                 {
                     _mode = GameMode.Paused;
-                    _statusMessage = controllerLost ? ControllerDisconnectedMessage : "RUN PAUSIERT";
+                    _statusMessage = controllerLost ? ControlPrompts.DisconnectedController : "RUN PAUSIERT";
                     break;
                 }
 
@@ -544,6 +543,11 @@ public sealed class OrbitDefenderGame : Game
 
     internal GameMode CurrentMode => _mode;
 
+    internal string? ControllerPauseNotice =>
+        ControlPrompts.ForControllerPause(
+            _mode == GameMode.Paused && _statusMessage == ControlPrompts.DisconnectedController,
+            _inputService.HasGamepad);
+
     // The preview is rendered at a different size than the game's startup window.
     internal int CountAsteroidsBelowHud(int previewWidth, int previewHeight)
     {
@@ -719,9 +723,9 @@ public sealed class OrbitDefenderGame : Game
                 break;
             case GameMode.Paused:
                 DrawCenteredText("PAUSE", playBounds.Center.X, playBounds.Center.Y - 25, 4, Color.White);
-                if (_statusMessage == ControllerDisconnectedMessage)
+                if (ControllerPauseNotice is { } notice)
                 {
-                    DrawCenteredText(_statusMessage, playBounds.Center.X, playBounds.Center.Y + 8, 1, Color.White);
+                    DrawCenteredText(notice, playBounds.Center.X, playBounds.Center.Y + 8, 2, Color.White);
                 }
                 DrawCenteredText(controls.Resume, playBounds.Center.X, playBounds.Center.Y + 36, 2, new Color(170, 255, 220));
                 break;
