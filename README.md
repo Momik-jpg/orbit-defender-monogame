@@ -80,7 +80,7 @@ Die Tests brauchen kein Spielfenster. Sie prüfen reproduzierbare Asteroiden, Sp
 
 ## Steuerung
 - Im Hauptmenü startet `ENTER` einen Lauf.
-- Den Pilotennamen gibst du im Hauptmenü ein. Mit `BACKSPACE` löschst du Zeichen.
+- Den Pilotennamen gibst du im Hauptmenü mit deinem Tastaturlayout ein. Darstellbare Akzente wie Ä, Ö, Ü, É und Ç sind möglich. Der Name hat höchstens zwölf Zeichen. Mit `BACKSPACE` löschst du das letzte Zeichen.
 - Im Spiel bewegst du das Schiff mit `WASD` oder den Pfeiltasten und schiesst mit `SPACE`.
 - Mit `P` oder `ESC` pausierst du das Spiel. In der Pause setzt du es mit `P`, `ESC` oder `ENTER` fort.
 - Beim Wechsel zu einem anderen Fenster pausiert der laufende Spielstand. Setze ihn nach der Rückkehr bewusst fort.
