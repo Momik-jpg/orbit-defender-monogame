@@ -86,6 +86,10 @@ Die Tests brauchen kein Spielfenster. Sie prüfen reproduzierbare Asteroiden, Sp
 - Beim Wechsel zu einem anderen Fenster pausiert der laufende Spielstand. Setze ihn nach der Rückkehr bewusst fort.
 - Nach Game Over startest du mit `ENTER` oder `R` neu. Mit `ESC` kehrst du ins Hauptmenü zurück.
 
+### Gamepad
+
+Mit linkem Stick oder Steuerkreuz bewegen. Ein kleiner Stick-Ausschlag bewegt das Schiff langsamer; **A** startet, schiesst oder startet einen neuen Lauf. **Start** pausiert und setzt fort. **A** setzt einen pausierten Lauf ebenfalls fort. Wird der zuletzt benutzte Controller im laufenden Spiel getrennt, pausiert der Lauf. Mit Tastatur oder wieder verbundenem Controller kannst du bewusst fortsetzen. **B** führt nach Game Over zurück ins Menü, **Back/Select** beendet das Spiel nur im Hauptmenü; ein laufender oder pausierter Spielstand wird dadurch nicht geschlossen. Den Pilotennamen gibst du weiterhin über die Tastatur ein.
+
 ## Was ich gelernt habe
 - grössere C#-Projekte in klare Komponenten aufteilen
 - stabile Game-Loop mit Zustandswechseln bauen
