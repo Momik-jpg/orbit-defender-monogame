@@ -57,6 +57,32 @@ public sealed class OverlayLayoutTests
         Assert.All(glyph, row => Assert.Equal(5, row.Length));
     }
 
+    [Theory]
+    [InlineData('à', 'À', 'A')]
+    [InlineData('é', 'É', 'E')]
+    [InlineData('è', 'È', 'E')]
+    [InlineData('ë', 'Ë', 'E')]
+    [InlineData('ç', 'Ç', 'C')]
+    public void FrenchNameLettersAreNotReplacedByQuestionMarksOrUnaccentedLetters(
+        char lower, char upper, char plain)
+    {
+        var glyph = OrbitDefenderGame.ResolvePixelGlyph(lower);
+        Assert.Equal(OrbitDefenderGame.ResolvePixelGlyph(upper), glyph);
+        Assert.NotEqual(OrbitDefenderGame.ResolvePixelGlyph('?'), glyph);
+        Assert.NotEqual(OrbitDefenderGame.ResolvePixelGlyph(plain), glyph);
+        Assert.Equal(7, glyph.Length);
+        Assert.All(glyph, row => Assert.Equal(5, row.Length));
+    }
+
+    [Fact]
+    public void ComposedFrenchNameKeepsItsWidthAndOriginalStoredText()
+    {
+        const string text = "LE\u0301A FRANC\u0327OIS";
+        var entry = new HighScoreEntry { PlayerName = text, Score = 200, Level = 4 };
+        Assert.Equal("1. LÉA FRANÇOIS  200 P  L4", OverlayLayout.HighScoreLine(1, entry));
+        Assert.Equal(text, entry.PlayerName);
+    }
+
     [Fact]
     public void DecomposedPilotNameUsesTheSameGlyphsWithoutChangingStoredText()
     {
