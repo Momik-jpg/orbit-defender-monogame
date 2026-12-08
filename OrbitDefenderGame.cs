@@ -37,6 +37,11 @@ public sealed class OrbitDefenderGame : Game
         ['X'] = new[] { "10001", "10001", "01010", "00100", "01010", "10001", "10001" },
         ['Y'] = new[] { "10001", "10001", "01010", "00100", "00100", "00100", "00100" },
         ['Z'] = new[] { "11111", "00001", "00010", "00100", "01000", "10000", "11111" },
+        ['Ä'] = new[] { "01010", "00000", "01110", "10001", "11111", "10001", "10001" },
+        ['Ö'] = new[] { "01010", "00000", "01110", "10001", "10001", "10001", "01110" },
+        ['Ü'] = new[] { "01010", "00000", "10001", "10001", "10001", "10001", "01110" },
+        ['ẞ'] = new[] { "01110", "10001", "10010", "10100", "10010", "10001", "10110" },
+        ['ß'] = new[] { "01110", "10001", "10010", "10100", "10010", "10001", "10110" },
         ['0'] = new[] { "01110", "10001", "10011", "10101", "11001", "10001", "01110" },
         ['1'] = new[] { "00100", "01100", "00100", "00100", "00100", "00100", "01110" },
         ['2'] = new[] { "01110", "10001", "00001", "00010", "00100", "01000", "11111" },
@@ -68,9 +73,11 @@ public sealed class OrbitDefenderGame : Game
     private readonly List<Asteroid> _asteroids = new();
     private readonly List<Star> _stars = new();
     private readonly List<HighScoreEntry> _highScores = new();
+    private bool _highScoresAvailable = true;
 
     private SpriteBatch? _spriteBatch;
     private Texture2D? _pixel;
+    private RasterizerState? _playfieldRasterizer;
 
     private GameSession _session = new();
     private PlayerShip _player = null!;
@@ -83,7 +90,11 @@ public sealed class OrbitDefenderGame : Game
 
     private const int MaxPilotNameLength = 12;
 
-    public OrbitDefenderGame()
+    public OrbitDefenderGame() : this(new HighScoreService())
+    {
+    }
+
+    internal OrbitDefenderGame(IHighScoreService highScoreService, IInputService? inputService = null)
     {
         _graphics = new GraphicsDeviceManager(this);
         _graphics.PreferredBackBufferWidth = GameSettings.WindowWidth;
@@ -95,10 +106,17 @@ public sealed class OrbitDefenderGame : Game
         Window.AllowUserResizing = true;
         Window.Title = "Orbit Defender - Andrin Portfolio";
 
-        _inputService = new InputService();
+        _inputService = inputService ?? new InputService();
         _spawnService = new SpawnService();
         _collisionService = new CollisionService();
-        _highScoreService = new HighScoreService();
+        _highScoreService = highScoreService;
+    }
+
+    protected override void UnloadContent()
+    {
+        _playfieldRasterizer?.Dispose();
+        _playfieldRasterizer = null;
+        base.UnloadContent();
     }
 
     protected override void Initialize()
@@ -112,6 +130,7 @@ public sealed class OrbitDefenderGame : Game
         _spriteBatch = new SpriteBatch(GraphicsDevice);
         _pixel = new Texture2D(GraphicsDevice, 1, 1);
         _pixel.SetData(new[] { Color.White });
+        _playfieldRasterizer ??= new RasterizerState { CullMode = CullMode.None, ScissorTestEnable = true };
 
         _spawnService.PopulateStars(_stars, GetPlayBounds());
         RefreshHighScores();
@@ -187,28 +206,92 @@ public sealed class OrbitDefenderGame : Game
             return;
         }
 
+        DrawScene();
+        base.Draw(gameTime);
+    }
+
+    internal void SaveScenePreview(Stream output, int? width = null, int? height = null)
+    {
+        // A virtual window may still have its initial drawable size when the
+        // back buffer has already been resized. Use a full-size render target.
+        var viewport = GraphicsDevice.Viewport;
+        using var target = new RenderTarget2D(
+            GraphicsDevice, width ?? viewport.Width, height ?? viewport.Height, false,
+            SurfaceFormat.Color, DepthFormat.None, 0, RenderTargetUsage.PreserveContents);
+        GraphicsDevice.SetRenderTarget(target);
+        try
+        {
+            DrawScene();
+        }
+        finally
+        {
+            GraphicsDevice.SetRenderTarget(null);
+        }
+
+        var pixels = new Color[checked(target.Width * target.Height)];
+        target.GetData(pixels);
+        if (pixels.Any(pixel => pixel.A == 0) ||
+            pixels.All(pixel => pixel == pixels[0]))
+        {
+            throw new InvalidOperationException("The scene preview is blank or incomplete.");
+        }
+
+        target.SaveAsPng(output, target.Width, target.Height);
+    }
+
+    private void DrawScene()
+    {
         var playBounds = GetPlayBounds();
+        var viewport = GraphicsDevice.Viewport.Bounds;
+        var layout = PlayfieldLayout.Fit(viewport);
+        var showGameplay = _mode is GameMode.Playing or GameMode.Paused or GameMode.GameOver;
+        var dim = _mode is GameMode.Paused or GameMode.GameOver;
 
         GraphicsDevice.Clear(new Color(7, 11, 18));
 
-        _spriteBatch.Begin(samplerState: SamplerState.PointClamp);
-
-        DrawBackground(playBounds);
-        DrawStars();
-
-        if (_mode is GameMode.Playing or GameMode.Paused or GameMode.GameOver)
+        var originalClip = GraphicsDevice.ScissorRectangle;
+        GraphicsDevice.ScissorRectangle = layout.Clip;
+        try
         {
-            DrawPlayer();
-            DrawShots();
-            DrawAsteroids();
-            DrawHud(playBounds);
+            _spriteBatch!.Begin(samplerState: SamplerState.PointClamp,
+                rasterizerState: _playfieldRasterizer, transformMatrix: layout.Transform);
+            DrawBackground(playBounds);
+            DrawStars();
+
+            if (showGameplay)
+            {
+                DrawPlayer();
+                DrawShots();
+                DrawAsteroids();
+            }
+
+            _spriteBatch.End();
+        }
+        finally
+        {
+            GraphicsDevice.ScissorRectangle = originalClip;
         }
 
-        DrawOverlay(playBounds);
+        if (showGameplay)
+        {
+            // HUD text stays in actual screen pixels and wraps for narrow windows.
+            _spriteBatch!.Begin(samplerState: SamplerState.PointClamp);
+            DrawHud(layout.Clip);
+            if (dim)
+            {
+                DrawRect(viewport, new Color(4, 5, 8) * (_mode == GameMode.Paused ? 0.55f : 0.6f));
+            }
+            _spriteBatch.End();
+        }
 
-        _spriteBatch.End();
-
-        base.Draw(gameTime);
+        if (_mode != GameMode.Playing)
+        {
+            _spriteBatch!.Begin(
+                samplerState: SamplerState.PointClamp,
+                transformMatrix: OverlayLayout.FitToViewport(viewport.Width, viewport.Height));
+            DrawOverlay(playBounds);
+            _spriteBatch.End();
+        }
     }
 
     private void StartMenuState()
@@ -347,13 +430,16 @@ public sealed class OrbitDefenderGame : Game
             return;
         }
 
-        var addedToTopList = _highScoreService.Record(_pilotName, _session.Score, _session.Level);
+        var highScoreOutcome = _highScoreService.RecordWithOutcome(_pilotName, _session.Score, _session.Level);
         RefreshHighScores();
         _scoreRecorded = true;
 
-        _statusMessage = addedToTopList
-            ? "NEUER HIGHSCORE EINTRAG GESPEICHERT"
-            : "RUN BEENDET ENTER NEUSTART ESC MENUE";
+        _statusMessage = highScoreOutcome switch
+        {
+            HighScoreRecordOutcome.Recorded => "HIGHSCORE GESPEICHERT",
+            HighScoreRecordOutcome.StorageUnavailable => "HIGHSCORE KONNTE NICHT GESPEICHERT WERDEN",
+            _ => "NICHT IN DEN TOP 10"
+        };
     }
 
     private void HandlePilotNameInput(KeyboardState keyboardState)
@@ -450,16 +536,38 @@ public sealed class OrbitDefenderGame : Game
     private void RefreshHighScores()
     {
         _highScores.Clear();
-        foreach (var entry in _highScoreService.Load().Take(5))
+        _highScoresAvailable = _highScoreService.TryLoad(out var scores);
+        foreach (var entry in scores.Take(GameSettings.MaxHighScores))
         {
             _highScores.Add(entry);
         }
     }
 
-    private Rectangle GetPlayBounds()
+    internal GameMode CurrentMode => _mode;
+
+    // The preview is rendered at a different size than the game's startup window.
+    internal int CountAsteroidsBelowHud(int previewWidth, int previewHeight)
     {
-        return GraphicsDevice?.Viewport.Bounds ?? new Rectangle(0, 0, GameSettings.WindowWidth, GameSettings.WindowHeight);
+        var bounds = GetPlayBounds();
+        var layout = PlayfieldLayout.Fit(new Rectangle(0, 0, previewWidth, previewHeight));
+        var (rows, scale, _, barWidth) = BuildHudLayout(_session, layout.Clip.Width);
+        var hudBottom = layout.Clip.Top + HudTopInset + rows.Count * (7 * scale + HudRowGap) +
+            (barWidth > 0 ? HudBarGap + HudBarHeight : 0);
+        const int clearance = 10;
+
+        return _asteroids.Count(asteroid =>
+            asteroid.Position.X - asteroid.Size >= bounds.Left &&
+            asteroid.Position.X + asteroid.Size <= bounds.Right &&
+            asteroid.Position.Y + asteroid.Size <= bounds.Bottom &&
+            Vector2.Transform(new Vector2(0, asteroid.Position.Y - asteroid.Size), layout.Transform).Y
+                >= hudBottom + clearance);
     }
+
+    internal string? HighScoreEmptyMessage => _highScores.Count != 0
+        ? null
+        : _highScoresAvailable ? "NOCH KEINE EINTRAEGE" : "HIGHSCORES NICHT LESBAR";
+
+    internal static Rectangle GetPlayBounds() => PlayfieldLayout.WorldBounds;
 
     private void DrawBackground(Rectangle playBounds)
     {
@@ -521,20 +629,76 @@ public sealed class OrbitDefenderGame : Game
         }
     }
 
+    private const int HudTopInset = 16;
+    private const int HudRowGap = 6;
+    private const int HudBarGap = 4;
+    private const int HudBarHeight = 10;
+
     private void DrawHud(Rectangle playBounds)
     {
-        var topText = $"SCORE {_session.Score}  LIVES {_session.Lives}  LEVEL {_session.Level}  TIME {_session.SurvivalSeconds:0.0}";
-        DrawText(topText, new Vector2(playBounds.Left + 22, playBounds.Top + 16), 2, Color.White);
+        var (rows, scale, margin, cooldownWidth) = BuildHudLayout(_session, playBounds.Width);
+        var x = playBounds.Left + margin;
+        var y = playBounds.Top + HudTopInset;
+        foreach (var row in rows)
+        {
+            DrawText(row, new Vector2(x, y), scale, Color.White);
+            y += 7 * scale + HudRowGap;
+        }
 
-        var cooldownBarX = playBounds.Left + 22;
-        var cooldownBarY = playBounds.Top + 40;
-        var cooldownWidth = 170;
-        var cooldownHeight = 10;
+        var cooldownY = y + HudBarGap;
+        if (cooldownWidth > 0)
+        {
+            DrawRect(new Rectangle(x, cooldownY, cooldownWidth, HudBarHeight), new Color(46, 61, 79));
+            DrawRect(
+                new Rectangle(x, cooldownY, (int)(cooldownWidth * _player.CooldownRatio), HudBarHeight),
+                new Color(92, 234, 199));
+        }
+    }
 
-        DrawRect(new Rectangle(cooldownBarX, cooldownBarY, cooldownWidth, cooldownHeight), new Color(46, 61, 79));
-        DrawRect(
-            new Rectangle(cooldownBarX, cooldownBarY, (int)(cooldownWidth * _player.CooldownRatio), cooldownHeight),
-            new Color(92, 234, 199));
+    internal static (IReadOnlyList<string> Rows, int Scale, int Margin, int BarWidth)
+        BuildHudLayout(GameSession session, int width)
+    {
+        var margin = Math.Clamp(width / 12, 4, 22);
+        var availableWidth = Math.Max(0, width - 2 * margin);
+        string[] fields =
+        [
+            FormattableString.Invariant($"SCORE {session.Score}"),
+            FormattableString.Invariant($"LIVES {session.Lives}"),
+            FormattableString.Invariant($"LEVEL {session.Level}"),
+            FormattableString.Invariant($"TIME {session.SurvivalSeconds:0.0}")
+        ];
+
+        // Keep the 2x pixel font when the metrics fit in two rows. On narrower windows
+        // use 1x so the HUD leaves more vertical space for play.
+        var scale = MeasureTextWidth(fields[0] + "  " + fields[1], 2) <= availableWidth &&
+            MeasureTextWidth(fields[2] + "  " + fields[3], 2) <= availableWidth ? 2 : 1;
+        var rows = new List<string>(4);
+        var row = string.Empty;
+        foreach (var field in fields)
+        {
+            if (MeasureTextWidth(field, scale) > availableWidth)
+            {
+                // Only reachable at extremely small window sizes.
+                continue;
+            }
+
+            var candidate = row.Length == 0 ? field : row + "  " + field;
+            if (MeasureTextWidth(candidate, scale) <= availableWidth)
+            {
+                row = candidate;
+            }
+            else
+            {
+                rows.Add(row);
+                row = field;
+            }
+        }
+        if (row.Length > 0)
+        {
+            rows.Add(row);
+        }
+
+        return (rows, scale, margin, Math.Min(170, availableWidth));
     }
 
     private void DrawOverlay(Rectangle playBounds)
@@ -543,26 +707,23 @@ public sealed class OrbitDefenderGame : Game
         {
             case GameMode.Menu:
                 DrawCenteredText("ORBIT DEFENDER", playBounds.Center.X, playBounds.Top + 120, 4, new Color(156, 226, 255));
-                DrawCenteredText("FLAGSHIP C SHARP GAME MONOGAME", playBounds.Center.X, playBounds.Top + 182, 2, Color.White);
+                DrawCenteredText("ARCADE IM WELTRAUM", playBounds.Center.X, playBounds.Top + 182, 2, Color.White);
                 DrawCenteredText("ENTER START", playBounds.Center.X, playBounds.Top + 228, 2, new Color(170, 255, 220));
-                DrawCenteredText("WASD ODER PFEILE  SPACE SCHIESSEN  P PAUSE", playBounds.Center.X, playBounds.Top + 264, 1, new Color(200, 211, 224));
-                DrawCenteredText(_statusMessage, playBounds.Center.X, playBounds.Top + 286, 1, new Color(140, 195, 255));
+                DrawCenteredText("WASD ODER PFEILE  SPACE SCHIESSEN  P PAUSE", playBounds.Center.X, playBounds.Top + 264, 2, new Color(200, 211, 224));
                 DrawCenteredText($"PILOT NAME {_pilotName}", playBounds.Center.X, playBounds.Top + 312, 2, new Color(255, 241, 194));
-                DrawCenteredText("NAME TIPPEN  BACKSPACE LOESCHT", playBounds.Center.X, playBounds.Top + 346, 1, new Color(194, 207, 222));
+                DrawCenteredText("NAME TIPPEN  BACKSPACE LOESCHT", playBounds.Center.X, playBounds.Top + 346, 2, new Color(194, 207, 222));
 
-                DrawCenteredText("TOP 5 HIGHSCORES", playBounds.Center.X, playBounds.Top + 380, 2, new Color(255, 223, 165));
+                DrawCenteredText($"TOP {GameSettings.MaxHighScores} HIGHSCORES", playBounds.Center.X, playBounds.Top + 380, 2, new Color(255, 223, 165));
                 DrawHighScoreList(playBounds.Center.X, playBounds.Top + 420);
                 break;
             case GameMode.Paused:
-                DrawRect(playBounds, new Color(4, 5, 8) * 0.55f);
                 DrawCenteredText("PAUSE", playBounds.Center.X, playBounds.Center.Y - 25, 4, Color.White);
                 DrawCenteredText("ENTER ODER P FORTSETZEN", playBounds.Center.X, playBounds.Center.Y + 36, 2, new Color(170, 255, 220));
                 break;
             case GameMode.GameOver:
-                DrawRect(playBounds, new Color(4, 5, 8) * 0.6f);
                 DrawCenteredText("RUN BEENDET", playBounds.Center.X, playBounds.Center.Y - 96, 3, new Color(255, 191, 191));
                 DrawCenteredText($"SCORE {_session.Score}  LEVEL {_session.Level}", playBounds.Center.X, playBounds.Center.Y - 48, 2, Color.White);
-                DrawCenteredText(_statusMessage, playBounds.Center.X, playBounds.Center.Y - 14, 1, new Color(164, 214, 255));
+                DrawCenteredText(_statusMessage, playBounds.Center.X, playBounds.Center.Y - 14, 2, new Color(164, 214, 255));
                 DrawCenteredText("ENTER NEUSTART  ESC MENUE", playBounds.Center.X, playBounds.Center.Y + 24, 2, new Color(170, 255, 220));
                 DrawHighScoreList(playBounds.Center.X, playBounds.Center.Y + 92);
                 break;
@@ -571,17 +732,17 @@ public sealed class OrbitDefenderGame : Game
 
     private void DrawHighScoreList(float centerX, float startY)
     {
-        if (_highScores.Count == 0)
+        if (HighScoreEmptyMessage is { } message)
         {
-            DrawCenteredText("NOCH KEINE EINTRAEGE", centerX, startY, 1, new Color(200, 211, 224));
+            DrawCenteredText(message, centerX, startY, 2, new Color(200, 211, 224));
             return;
         }
 
-        for (var index = 0; index < _highScores.Count; index++)
+        var count = Math.Min(_highScores.Count, GameSettings.MaxHighScores);
+        for (var index = 0; index < count; index++)
         {
-            var entry = _highScores[index];
-            var line = $"{index + 1}. {entry.PlayerName.ToUpperInvariant()}  {entry.Score} P  L{entry.Level}";
-            DrawCenteredText(line, centerX, startY + (index * 22), 1, new Color(214, 223, 236));
+            var line = OverlayLayout.HighScoreLine(index + 1, _highScores[index]);
+            DrawCenteredText(line, centerX, startY + (index * 22), 2, new Color(214, 223, 236));
         }
     }
 
@@ -610,13 +771,9 @@ public sealed class OrbitDefenderGame : Game
         }
 
         var cursorX = position.X;
-        var upperText = text.ToUpperInvariant();
-
-        foreach (var character in upperText)
+        foreach (var character in text)
         {
-            var glyph = PixelFont.TryGetValue(character, out var resolvedGlyph)
-                ? resolvedGlyph
-                : PixelFont['?'];
+            var glyph = ResolvePixelGlyph(character);
 
             for (var row = 0; row < glyph.Length; row++)
             {
@@ -641,16 +798,15 @@ public sealed class OrbitDefenderGame : Game
         }
     }
 
+    internal static string[] ResolvePixelGlyph(char character) =>
+        PixelFont.TryGetValue(char.ToUpperInvariant(character), out var glyph) ? glyph : PixelFont['?'];
+
     private static float MeasureTextWidth(string text, int scale)
     {
         var width = 0f;
-        var upperText = text.ToUpperInvariant();
-
-        foreach (var character in upperText)
+        foreach (var character in text)
         {
-            var glyph = PixelFont.TryGetValue(character, out var resolvedGlyph)
-                ? resolvedGlyph
-                : PixelFont['?'];
+            var glyph = ResolvePixelGlyph(character);
 
             width += (glyph[0].Length + 1) * scale;
         }

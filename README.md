@@ -2,20 +2,29 @@
 
 [![CI](https://github.com/Momik-jpg/orbit-defender-monogame/actions/workflows/ci.yml/badge.svg)](https://github.com/Momik-jpg/orbit-defender-monogame/actions/workflows/ci.yml) [![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](LICENSE)
 
-## Kurz erklärt
-Orbit Defender ist mein grösstes C#-Game im Portfolio.  
-Ziel war, saubere Architektur, Spielmechanik und gute Bedienung in einem grösseren Projekt zu verbinden.
+Orbit Defender ist ein Arcade-Spiel in C# und MonoGame DesktopGL. Du steuerst ein Schiff, weichst Asteroiden aus und sammelst Punkte. Die zehn besten Ergebnisse bleiben lokal gespeichert.
+
+**Ohne Installation ansehen:** [Spielaufbau](#architektur) · [Highscore-Fix und Regressionstests](https://github.com/Momik-jpg/orbit-defender-monogame/pull/3) · [CI auf GitHub](https://github.com/Momik-jpg/orbit-defender-monogame/actions/workflows/ci.yml)
+
+![Echte Orbit-Defender-Spielszene: Ein blaues Schiff weicht zwei Asteroiden aus; Spielstand und Leben bleiben oben lesbar.](docs/orbit-defender-gameplay.png)
+
+*Spielszene aus dem [Linux-OpenGL-Test](https://github.com/Momik-jpg/orbit-defender-monogame/actions/runs/47587830640). [Startmenü](docs/orbit-defender-menu.png) · [Kleines Startmenü mit fiktiven Highscores](docs/orbit-defender-menu-small.png).*
+
+## Ausprobieren ohne SDK
+
+Ein grüner CI-Lauf bietet das Artefakt `orbit-defender-preview`. Es braucht nur die .NET-10-Runtime und einen Desktop mit OpenGL. [Anleitung zur CI-Vorschau](docs/ci-preview.md).
 
 ## Was kann das Projekt?
 - Echtzeit-Gameplay mit Game-Loop (`Menu`, `Playing`, `Paused`, `GameOver`)
 - Steuerung per WASD oder Pfeiltasten
-- schnelleres Schiff für flüssigeres Gameplay
 - Schusssystem mit Cooldown, Score und Level-Fortschritt
 - Gegner-Spawn mit steigender Schwierigkeit
 - Kollisionen (`Player <-> Asteroid`, `Laser <-> Asteroid`)
 - Namenseingabe für personalisierte Highscores
-- persistente Top-10-Highscores als JSON
-- atomare Highscore-Speicherung ohne falsche Erfolgsmeldung
+- persistente Top-10-Highscores als JSON im lokalen Benutzerprofil, nicht im Startordner
+- atomare Highscore-Speicherung mit Schreibsperre für parallele Spielinstanzen; das Spiel unterscheidet fehlende Platzierung und Speicherfehler
+
+Beim Ändern der Fenstergrösse bleiben die Spielregeln gleich: Das Spielfeld bleibt logisch 1280 × 720 gross. Bei einem anderen Seitenverhältnis wird es passend eingerahmt, ohne dass bereits sichtbare Asteroiden plötzlich als verpasst zählen.
 
 ## Projektaufbau (OOP)
 ```text
@@ -46,26 +55,28 @@ flowchart TD
 ```
 
 ## Start
-1. Voraussetzungen:
-   - .NET 8 SDK
-   - OpenGL-fähige Umgebung (MonoGame DesktopGL)
-2. Im Projektordner ausführen:
+
+Das Repository enthält den Quellcode. Es gibt keinen veröffentlichten Installer. Für eine schnelle Code-Review reichen die Links oben; du musst nichts installieren.
+
+Mit dem [.NET 10 SDK](https://dotnet.microsoft.com/download/dotnet/10.0) und einer OpenGL-fähigen Desktop-Umgebung kannst du im Repository-Ordner starten:
 
 ```powershell
-dotnet restore
-dotnet run
+dotnet run --project ./10-orbit-defender-monogame.csproj
 ```
+
+### Ältere Highscores unter Linux übernehmen
+
+Wenn die Rangliste nach dem Wechsel auf diese Version leer erscheint, suche im früheren **Startordner** des Spiels nach `AndrinPortfolio/OrbitDefender/highscores.json`. Eine ältere Version konnte bei einem noch nicht vorhandenen Profilordner dorthin speichern. Diese Version verwendet `$XDG_DATA_HOME/AndrinPortfolio/OrbitDefender/highscores.json`, normalerweise `~/.local/share/AndrinPortfolio/OrbitDefender/highscores.json`.
+
+Beende alle Spielinstanzen und sichere die alte Datei ausserhalb des Repositories. Kopiere eine geprüfte Sicherung nur ins Benutzerprofil, wenn dort noch **keine** `highscores.json` vorhanden ist. Falls beide Dateien existieren, behalte beide. Das Spiel übernimmt oder überschreibt alte Dateien nicht automatisch. Liegt die aktuelle JSON-Datei hinter einer symbolischen Verknüpfung, verwenden Speichern und Sperre ihr Ziel, ohne die Verknüpfung zu ersetzen.
 
 ## Tests
 
-Der Spawn-Service akzeptiert optional einen `Random` mit festem Seed.
-Die Tests prüfen reproduzierbare Asteroiden, Spawn-Grenzen, Level-Skalierung
-und die Erzeugung sowie Wiederverwendung von Sternen ohne Spielfenster.
-Im normalen Spiel bleibt die Zufallsquelle automatisch erzeugt.
-
 ```powershell
-dotnet test tests/OrbitDefender.Tests/OrbitDefender.Tests.csproj
+dotnet test ./tests/OrbitDefender.Tests/OrbitDefender.Tests.csproj
 ```
+
+Die Tests brauchen kein Spielfenster. Sie prüfen reproduzierbare Asteroiden, Spawn-Grenzen, Skalierung und Wiederverwendung von Sternen. Die [Highscore-Tests](tests/OrbitDefender.Tests/HighScoreSafetyTests.cs) setzen beschädigte oder gesperrte Dateien ein: Der Speicherdienst meldet keinen Erfolg, die Originaldatei bleibt unangetastet und nach der Reparatur sind neue Einträge wieder möglich. Auch doppelte Felder oder unbekannte Felder aus einer anderen Version werden nicht stillschweigend überschrieben. Die CI führt die Tests unter Windows und Linux aus. Ein separater Linux-Starttest öffnet das Spiel mit Software-OpenGL und führt drei Frames aus. Gerenderte Startmenüs und eine Spielansicht mit synthetischer Eingabe liegen im jeweiligen [CI-Lauf](https://github.com/Momik-jpg/orbit-defender-monogame/actions/workflows/ci.yml) als Vorschau-Artefakt. Der Starttest ersetzt keinen Spieltest auf einem echten Windows-PC.
 
 ## Steuerung
 - Bewegung: `WASD` oder Pfeiltasten
