@@ -79,12 +79,10 @@ dotnet test ./tests/OrbitDefender.Tests/OrbitDefender.Tests.csproj
 Die Tests brauchen kein Spielfenster. Sie prüfen reproduzierbare Asteroiden, Spawn-Grenzen, Skalierung und Wiederverwendung von Sternen. Die [Highscore-Tests](tests/OrbitDefender.Tests/HighScoreSafetyTests.cs) setzen beschädigte oder gesperrte Dateien ein: Der Speicherdienst meldet keinen Erfolg, die Originaldatei bleibt unangetastet und nach der Reparatur sind neue Einträge wieder möglich. Auch doppelte Felder oder unbekannte Felder aus einer anderen Version werden nicht stillschweigend überschrieben. Die CI führt die Tests unter Windows und Linux aus. Ein separater Linux-Starttest öffnet das Spiel mit Software-OpenGL und führt drei Frames aus. Gerenderte Startmenüs und eine Spielansicht mit synthetischer Eingabe liegen im jeweiligen [CI-Lauf](https://github.com/Momik-jpg/orbit-defender-monogame/actions/workflows/ci.yml) als Vorschau-Artefakt. Der Starttest ersetzt keinen Spieltest auf einem echten Windows-PC.
 
 ## Steuerung
-- Bewegung: `WASD` oder Pfeiltasten
-- Schiessen: `SPACE`
-- Pause: `P`
-- Fortsetzen: `P` oder `ENTER`
-- Neustart nach Game Over: `ENTER` oder `R`
-- Zurück ins Menü: `ESC`
+- Im Hauptmenü startet `ENTER` einen Lauf.
+- Im Spiel bewegst du das Schiff mit `WASD` oder den Pfeiltasten und schiesst mit `SPACE`.
+- Mit `P` oder `ESC` pausierst du das Spiel. In der Pause setzt du es mit `P`, `ESC` oder `ENTER` fort.
+- Nach Game Over startest du mit `ENTER` oder `R` neu. Mit `ESC` kehrst du ins Hauptmenü zurück.
 
 ## Was ich gelernt habe
 - grössere C#-Projekte in klare Komponenten aufteilen
