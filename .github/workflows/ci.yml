@@ -60,6 +60,18 @@ jobs:
           mkdir -p "$XDG_DATA_HOME"
           timeout 45s xvfb-run --auto-servernum dotnet "$RUNNER_TEMP/orbit-harness/OrbitDefender.Smoke.dll" "$XDG_DATA_HOME/menu.png" "$XDG_DATA_HOME/menu-small.png" "$XDG_DATA_HOME/gameplay-small.png"
           ORBIT_SMOKE_UNREADABLE_SCORES=1 timeout 45s xvfb-run --auto-servernum dotnet "$RUNNER_TEMP/orbit-harness/OrbitDefender.Smoke.dll" "$XDG_DATA_HOME/menu-scores-unavailable.png"
+      - name: Exercise a virtual controller in the game loop
+        env:
+          LIBGL_ALWAYS_SOFTWARE: "1"
+          SDL_AUDIODRIVER: dummy
+          SDL_VIDEODRIVER: x11
+          XDG_DATA_HOME: ${{ runner.temp }}/orbit-defender-controller
+        run: |
+          mkdir -p "$XDG_DATA_HOME"
+          harness="$RUNNER_TEMP/orbit-harness"
+          export LD_LIBRARY_PATH="$harness/runtimes/linux-x64/native"
+          timeout 45s xvfb-run --auto-servernum dotnet "$harness/OrbitDefender.Smoke.dll" --virtual-controller
+          test -z "$(find "$XDG_DATA_HOME" -type f -print -quit)"
       - name: Upload rendered menu and gameplay previews
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:

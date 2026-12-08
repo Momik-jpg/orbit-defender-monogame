@@ -4,6 +4,12 @@ using OrbitDefender.Core;
 using OrbitDefender.Models;
 using OrbitDefender.Services;
 
+if (args is ["--virtual-controller"])
+{
+    VirtualControllerSmoke.Run();
+    return;
+}
+
 if (args.Length > 3)
 {
     throw new ArgumentException("Use up to three optional PNG output paths.");
