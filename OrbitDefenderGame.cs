@@ -82,6 +82,7 @@ public sealed class OrbitDefenderGame : Game
     private GameSession _session = new();
     private PlayerShip _player = null!;
     private GameMode _mode = GameMode.Menu;
+    private readonly GameFocusPolicy _focusPolicy = new();
     private double _spawnTimerSeconds;
     private bool _scoreRecorded;
     private string _statusMessage = "DRUECKE ENTER START";
@@ -136,10 +137,24 @@ public sealed class OrbitDefenderGame : Game
         RefreshHighScores();
     }
 
+    protected override void OnDeactivated(object sender, EventArgs args)
+    {
+        _mode = _focusPolicy.Deactivate(_mode);
+        base.OnDeactivated(sender, args);
+    }
+
     protected override void Update(GameTime gameTime)
     {
         _inputService.Update();
         var keyboardState = Keyboard.GetState();
+
+        if (!_focusPolicy.AllowsUpdate(IsActive))
+        {
+            // Track the key state, but do not allow a held key to resume the game.
+            _previousKeyboardState = keyboardState;
+            base.Update(gameTime);
+            return;
+        }
 
         if (GamePad.GetState(PlayerIndex.One).Buttons.Back == ButtonState.Pressed)
         {
