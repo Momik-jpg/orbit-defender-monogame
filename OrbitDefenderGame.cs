@@ -1,3 +1,4 @@
+using System.Globalization;
 using Microsoft.Xna.Framework;
 using Microsoft.Xna.Framework.Graphics;
 using Microsoft.Xna.Framework.Input;
@@ -92,7 +93,7 @@ public sealed class OrbitDefenderGame : Game
     private bool _scoreRecorded;
     private string _statusMessage = "BEREIT FUER EINEN RUN";
     private string _pilotName = GameSettings.DefaultPilotName;
-    private KeyboardState _previousKeyboardState;
+    private GameWindow? _pilotInputWindow;
 
     private const int MaxPilotNameLength = 12;
 
@@ -111,11 +112,24 @@ public sealed class OrbitDefenderGame : Game
         IsMouseVisible = true;
         Window.AllowUserResizing = true;
         Window.Title = "Orbit Defender - Andrin Portfolio";
+        _pilotInputWindow = Window;
+        _pilotInputWindow.TextInput += ReceivePilotText;
 
         _inputService = inputService ?? new InputService();
         _spawnService = new SpawnService();
         _collisionService = new CollisionService();
         _highScoreService = highScoreService;
+    }
+
+    protected override void Dispose(bool disposing)
+    {
+        if (disposing && _pilotInputWindow is not null)
+        {
+            _pilotInputWindow.TextInput -= ReceivePilotText;
+            _pilotInputWindow = null;
+        }
+
+        base.Dispose(disposing);
     }
 
     protected override void UnloadContent()
@@ -151,12 +165,10 @@ public sealed class OrbitDefenderGame : Game
     protected override void Update(GameTime gameTime)
     {
         _inputService.Update(_mode);
-        var keyboardState = Keyboard.GetState();
 
         if (!_focusPolicy.AllowsUpdate(IsActive))
         {
-            // Track the key state, but do not allow a held key to resume the game.
-            _previousKeyboardState = keyboardState;
+            // The input service still tracks press edges while unfocused.
             base.Update(gameTime);
             return;
         }
@@ -171,7 +183,6 @@ public sealed class OrbitDefenderGame : Game
         var playBounds = GetPlayBounds();
 
         UpdateStars(deltaSeconds, playBounds);
-        _pilotName = EditPilotName(_pilotName, _mode, keyboardState, _previousKeyboardState);
 
         switch (_mode)
         {
@@ -214,7 +225,6 @@ public sealed class OrbitDefenderGame : Game
                 break;
         }
 
-        _previousKeyboardState = keyboardState;
         base.Update(gameTime);
     }
 
@@ -462,86 +472,46 @@ public sealed class OrbitDefenderGame : Game
         };
     }
 
-    internal static string EditPilotName(
-        string pilotName, GameMode mode, KeyboardState keyboardState, KeyboardState previousKeyboardState)
+    private void ReceivePilotText(object? sender, TextInputEventArgs input)
+    {
+        if (IsActive)
+        {
+            _pilotName = EditPilotName(_pilotName, _mode, input.Character);
+        }
+    }
+
+    internal static string EditPilotName(string pilotName, GameMode mode, char character)
     {
         if (mode != GameMode.Menu)
         {
             return pilotName;
         }
 
-        foreach (var key in keyboardState.GetPressedKeys())
+        if (character == '\b')
         {
-            if (previousKeyboardState.IsKeyDown(key))
+            return pilotName.Length > 0 ? pilotName[..^1] : pilotName;
+        }
+
+        // DesktopGL can provide an already composed character or a combining mark.
+        // A mark only modifies the previous letter if the font can draw the result.
+        if (pilotName.Length > 0 && char.GetUnicodeCategory(character) == UnicodeCategory.NonSpacingMark)
+        {
+            var composed = string.Concat(pilotName[^1], character).Normalize();
+            if (composed.Length == 1 && char.IsLetter(composed[0]) && PixelFont.ContainsKey(composed[0]))
             {
-                continue;
+                return pilotName[..^1] + composed;
             }
-
-            if (key == Keys.Back)
-            {
-                if (pilotName.Length > 0)
-                {
-                    pilotName = pilotName[..^1];
-                }
-
-                continue;
-            }
-
-            if (!TryMapKeyToCharacter(key, out var value))
-            {
-                continue;
-            }
-
-            if (pilotName.Length >= MaxPilotNameLength)
-            {
-                continue;
-            }
-
-            if (value == ' ' && (pilotName.Length == 0 || pilotName[^1] == ' '))
-            {
-                continue;
-            }
-
-            pilotName += value;
         }
 
-        return pilotName;
-    }
-
-    private static bool TryMapKeyToCharacter(Keys key, out char character)
-    {
-        if (key >= Keys.A && key <= Keys.Z)
+        char value = char.ToUpperInvariant(character);
+        if (pilotName.Length >= MaxPilotNameLength || !PixelFont.ContainsKey(value) ||
+            !(char.IsLetterOrDigit(value) || value is ' ' or '-') ||
+            (value == ' ' && (pilotName.Length == 0 || pilotName[^1] == ' ')))
         {
-            character = (char)('A' + (key - Keys.A));
-            return true;
+            return pilotName;
         }
 
-        if (key >= Keys.D0 && key <= Keys.D9)
-        {
-            character = (char)('0' + (key - Keys.D0));
-            return true;
-        }
-
-        if (key >= Keys.NumPad0 && key <= Keys.NumPad9)
-        {
-            character = (char)('0' + (key - Keys.NumPad0));
-            return true;
-        }
-
-        if (key is Keys.Space)
-        {
-            character = ' ';
-            return true;
-        }
-
-        if (key is Keys.OemMinus or Keys.Subtract)
-        {
-            character = '-';
-            return true;
-        }
-
-        character = default;
-        return false;
+        return pilotName + value;
     }
 
     private void UpdateStars(float deltaSeconds, Rectangle playBounds)

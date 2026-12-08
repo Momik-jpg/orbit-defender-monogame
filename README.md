@@ -90,7 +90,7 @@ Die Tests brauchen kein Spielfenster. Sie prüfen reproduzierbare Asteroiden, Sp
 
 ### Gamepad
 
-Mit linkem Stick oder Steuerkreuz bewegen. Ein kleiner Stick-Ausschlag bewegt das Schiff langsamer; **A** startet, schiesst oder startet einen neuen Lauf. **Start** pausiert und setzt fort. **A** setzt einen pausierten Lauf ebenfalls fort. Wird der zuletzt benutzte Controller im laufenden Spiel getrennt, pausiert der Lauf. Der Pausenbildschirm zeigt die Wiederverbindung an, ohne automatisch fortzusetzen. Mit Tastatur oder wieder verbundenem Controller kannst du bewusst fortsetzen. **B** führt nach Game Over zurück ins Menü, **Back/Select** beendet das Spiel nur im Hauptmenü; ein laufender oder pausierter Spielstand wird dadurch nicht geschlossen. Den Pilotennamen gibst du weiterhin über die Tastatur ein.
+Mit linkem Stick oder Steuerkreuz bewegen. Ein kleiner Stick-Ausschlag bewegt das Schiff langsamer; **A** startet, schiesst oder startet einen neuen Lauf. **Start** pausiert und setzt fort. **A** setzt einen pausierten Lauf ebenfalls fort. Wird der zuletzt benutzte Controller im laufenden Spiel getrennt, pausiert der Lauf. Der Pausenbildschirm zeigt die Wiederverbindung an, ohne automatisch fortzusetzen. Mit Tastatur oder wieder verbundenem Controller kannst du bewusst fortsetzen. **B** führt nach Game Over zurück ins Menü, **Back/Select** beendet das Spiel nur im Hauptmenü; ein laufender oder pausierter Spielstand wird dadurch nicht geschlossen. Den Pilotennamen gibst du im Hauptmenü über die Tastatur ein. Das aktuelle Tastaturlayout gilt auch für darstellbare Akzente wie Ä, Ö, Ü, É oder Ç. Maximal zwölf Zeichen; Backspace löscht das letzte Zeichen.
 
 ## Was ich gelernt habe
 - grössere C#-Projekte in klare Komponenten aufteilen
