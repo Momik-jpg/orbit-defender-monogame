@@ -17,6 +17,8 @@ public sealed class LaserShot
     public float Width => WidthValue;
     public float Height => HeightValue;
     public float Radius => WidthValue * 0.85f;
+    internal Rectangle Bounds =>
+        new((int)(Position.X - (Width * 0.5f)), (int)Position.Y, (int)Width, (int)Height);
 
     public void Update(float deltaSeconds)
     {
