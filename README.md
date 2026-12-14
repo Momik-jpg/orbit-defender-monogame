@@ -1,6 +1,6 @@
 # Orbit Defender
 
-[![CI](https://github.com/Momik-jpg/orbit-defender-monogame/actions/workflows/ci.yml/badge.svg)](https://github.com/Momik-jpg/orbit-defender-monogame/actions/workflows/ci.yml) [![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](LICENSE)
+[![CI](https://github.com/Momik-jpg/orbit-defender-monogame/actions/workflows/ci.yml/badge.svg)](https://github.com/Momik-jpg/orbit-defender-monogame/actions/workflows/ci.yml) [![Lizenz: CC BY-NC-ND 4.0](https://img.shields.io/badge/Lizenz-CC%20BY--NC--ND%204.0-lightgrey.svg)](LICENSE)
 
 Orbit Defender ist ein Arcade-Spiel in C# und MonoGame DesktopGL. Du steuerst ein Schiff, weichst Asteroiden aus und sammelst Punkte. Die zehn besten Ergebnisse bleiben lokal gespeichert.
 
@@ -106,4 +106,4 @@ Ich habe die Spielmechanik, den Game Loop, die Service-Struktur, die Kollisionsl
 
 ## Lizenz
 
-MIT – siehe [LICENSE](LICENSE).
+Dieses Projekt steht unter der [Creative Commons Namensnennung – Nicht kommerziell – Keine Bearbeitungen 4.0 International](LICENSE) (CC BY-NC-ND 4.0). Du darfst es kopieren und weitergeben, solange du den Urheber nennst. Verkaufen oder sonst kommerziell nutzen ist nicht erlaubt, ebenso das Verbreiten veränderter Fassungen. Versionen, die vor dieser Änderung veröffentlicht wurden, bleiben unter ihrer bisherigen Lizenz (MIT).
