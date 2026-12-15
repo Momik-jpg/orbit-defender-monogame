@@ -19,7 +19,7 @@ Ein grüner CI-Lauf bietet das Artefakt `orbit-defender-preview`. Es braucht nur
 - Steuerung per WASD oder Pfeiltasten
 - Schusssystem mit Cooldown, Score und Level-Fortschritt
 - Gegner-Spawn mit steigender Schwierigkeit
-- Kollisionen (`Player <-> Asteroid`, `Laser <-> Asteroid`)
+- Kollisionen zwischen Schiff und Asteroiden sowie zwischen sichtbarem Laserstrahl und Asteroiden
 - Namenseingabe für personalisierte Highscores
 - persistente Top-10-Highscores als JSON im lokalen Benutzerprofil, nicht im Startordner
 - atomare Highscore-Speicherung mit Schreibsperre für parallele Spielinstanzen; das Spiel unterscheidet fehlende Platzierung und Speicherfehler

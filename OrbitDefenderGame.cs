@@ -614,8 +614,7 @@ public sealed class OrbitDefenderGame : Game
     {
         foreach (var shot in _shots)
         {
-            var trail = new Rectangle((int)(shot.Position.X - (shot.Width * 0.5f)), (int)shot.Position.Y, (int)shot.Width, (int)shot.Height);
-            DrawRect(trail, new Color(92, 234, 199));
+            DrawRect(shot.Bounds, new Color(92, 234, 199));
         }
     }
 
