@@ -1,6 +1,6 @@
 # Orbit Defender
 
-[![CI](https://github.com/Momik-jpg/orbit-defender-monogame/actions/workflows/ci.yml/badge.svg)](https://github.com/Momik-jpg/orbit-defender-monogame/actions/workflows/ci.yml) [![Lizenz: CC BY-NC-ND 4.0](https://img.shields.io/badge/Lizenz-CC%20BY--NC--ND%204.0-lightgrey.svg)](LICENSE)
+[![CI](https://github.com/Momik-jpg/orbit-defender-monogame/actions/workflows/ci.yml/badge.svg)](https://github.com/Momik-jpg/orbit-defender-monogame/actions/workflows/ci.yml) [![Lizenz: Projektlizenz](https://img.shields.io/badge/Lizenz-Project-lightgrey.svg)](LICENSE)
 
 Orbit Defender ist ein Arcade-Spiel in C# und MonoGame DesktopGL. Du steuerst ein Schiff, weichst Asteroiden aus und sammelst Punkte. Die zehn besten Ergebnisse bleiben lokal gespeichert.
 
@@ -106,4 +106,4 @@ Ich habe die Spielmechanik, den Game Loop, die Service-Struktur, die Kollisionsl
 
 ## Lizenz
 
-Dieses Projekt steht unter der [Creative Commons Namensnennung – Nicht kommerziell – Keine Bearbeitungen 4.0 International](LICENSE) (CC BY-NC-ND 4.0). Du darfst es kopieren und weitergeben, solange du den Urheber nennst. Verkaufen oder sonst kommerziell nutzen ist nicht erlaubt, ebenso das Verbreiten veränderter Fassungen. Versionen, die vor dieser Änderung veröffentlicht wurden, bleiben unter ihrer bisherigen Lizenz (MIT).
+Für die eigenen Projektinhalte gilt die [Projektlizenz](LICENSE). Du darfst die Inhalte für nichtkommerzielle Zwecke nutzen, verändern und in Original- oder bearbeiteter Form weitergeben. Bei der Weitergabe müssen die Namensnennung von Andrin Maag (Momik-jpg) und der vollständige Lizenztext erhalten bleiben. Die Nutzung muss dem anwendbaren Recht entsprechen. Die Inhalte werden ohne Gewähr und, soweit gesetzlich zulässig, ohne Haftung bereitgestellt. Früher vergebene Lizenzen bleiben gültig.
